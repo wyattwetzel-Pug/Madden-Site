@@ -1,0 +1,151 @@
+import { DurableObject } from 'cloudflare:workers';
+
+const enc = new TextEncoder();
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const token = () => hex(crypto.getRandomValues(new Uint8Array(32)));
+const sha = async s => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
+const same = (a, b) => a.length === b.length && crypto.subtle.timingSafeEqual(enc.encode(a), enc.encode(b));
+async function hash(password, salt) {
+  const k = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: 100000 }, k, 256));
+}
+const json = (data, status = 200, headers = {}) =>
+  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers } });
+const fail = (error, status) => json({ error }, status);
+
+const DOC = /^(seasons|games|players|awards|totals|meta|league|rosters)\/[\w.~:@+-]{1,180}$/;
+const MAX_DOC = 1_000_000, MAX_EXPORT = 6_000_000, QUIET = 12_000, DAY = 86_400_000, YEAR = 365 * DAY;
+// What the Companion App sends after the private part of the address.
+const EXPORT = /^\/([\w-]{1,30}\/\d{1,20})\/(leagueteams|standings|freeagents\/roster|team\/\d{1,20}\/roster|week\/(?:pre|reg)\/\d{1,2}\/(?:schedules|team\w*|passing|rushing|receiving|defense|kicking|punting))\/?$/i;
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (url.pathname.startsWith('/api/') && req.method !== 'GET' && req.headers.get('origin') !== url.origin) return fail('Not allowed.', 403);
+    return env.STORE.get(env.STORE.idFromName('main')).fetch(req);
+  },
+};
+
+export class Store extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS docs (path TEXT PRIMARY KEY, data TEXT, ver INTEGER NOT NULL);
+      CREATE INDEX IF NOT EXISTS docs_ver ON docs (ver);
+      CREATE TABLE IF NOT EXISTS conf (k TEXT PRIMARY KEY, v TEXT);
+      CREATE TABLE IF NOT EXISTS sessions (h TEXT PRIMARY KEY, expires INTEGER);
+      CREATE TABLE IF NOT EXISTS inbox (path TEXT PRIMARY KEY, grp TEXT, body TEXT, at INTEGER, pending INTEGER);
+      CREATE INDEX IF NOT EXISTS inbox_grp ON inbox (grp);`);
+    this.fails = [];
+  }
+  conf(k, v) {
+    if (v === undefined) return this.sql.exec('SELECT v FROM conf WHERE k = ?', k).toArray()[0]?.v;
+    this.sql.exec('INSERT OR REPLACE INTO conf VALUES (?, ?)', k, String(v));
+  }
+  put(path, data) {
+    const ver = Number(this.conf('ver') || 0) + 1;
+    this.conf('ver', ver);
+    this.sql.exec('INSERT OR REPLACE INTO docs VALUES (?, ?, ?)', path, data, ver);
+    return ver;
+  }
+  async signedIn(req) {
+    const t = /(?:^|;\s*)s=([0-9a-f]{64})/.exec(req.headers.get('cookie') || '')?.[1];
+    if (!t) return null;
+    const h = await sha(t);
+    return this.sql.exec('SELECT h FROM sessions WHERE h = ? AND expires > ?', h, Date.now()).toArray().length ? h : null;
+  }
+  async startSession(req) {
+    const t = token(), https = new URL(req.url).protocol === 'https:';
+    this.sql.exec('DELETE FROM sessions WHERE expires < ?', Date.now());
+    this.sql.exec('INSERT INTO sessions VALUES (?, ?)', await sha(t), Date.now() + YEAR);
+    return json({ ok: true }, 200, { 'set-cookie': `s=${t}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${YEAR / 1000}${https ? '; Secure' : ''}` });
+  }
+  async fetch(req) {
+    const url = new URL(req.url), p = url.pathname;
+    if (p.startsWith('/in/')) return this.receive(req, p.slice(4));
+    const route = req.method + ' ' + p;
+    if (route === 'GET /api/status') return json({ claimed: !!this.conf('pw'), signedIn: !!(await this.signedIn(req)) });
+    if (route === 'POST /api/setup' || route === 'POST /api/login') return this.enter(req, route.endsWith('setup'));
+    const me = await this.signedIn(req);
+    if (!me) return fail('Sign in first.', 401);
+    switch (route) {
+      case 'GET /api/docs': {
+        const since = Number(url.searchParams.get('since')) || 0;
+        const rows = this.sql.exec('SELECT path, data FROM docs WHERE ver > ?' + (since ? '' : ' AND data IS NOT NULL'), since).toArray();
+        // The bodies are already JSON, so join them instead of parsing and writing them again.
+        return new Response(`{"ver":${Number(this.conf('ver') || 0)},"docs":[${rows.map(r => `[${JSON.stringify(r.path)},${r.data ?? 'null'}]`).join(',')}],"inbox":${JSON.stringify(this.inboxInfo())}}`,
+          { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+      }
+      case 'POST /api/doc': {
+        const text = await req.text();
+        if (text.length > MAX_DOC) return fail('That is too big to save.', 413);
+        let b; try { b = JSON.parse(text); } catch { return fail('Bad request.', 400); }
+        if (!DOC.test(b?.path || '') || (b.data !== null && (typeof b.data !== 'object' || Array.isArray(b.data)))) return fail('Bad request.', 400);
+        return json({ ver: this.put(b.path, b.data === null ? null : JSON.stringify(b.data)) });
+      }
+      case 'POST /api/inbox/claim': return this.claim();
+      case 'POST /api/inbox/done': {
+        const { items, claim } = await req.json();
+        if (claim !== this.conf('lease')) return fail('Another tab is loading this export.', 409);
+        for (const [path, at] of items) this.sql.exec('UPDATE inbox SET pending = 0 WHERE path = ? AND at = ?', path, at);
+        this.conf('leaseEnds', 0);
+        return json({ ok: true });
+      }
+      case 'GET /api/address': return json({ address: `${url.origin}/in/${this.conf('key')}` });
+      case 'POST /api/address': this.conf('key', token()); return json({ address: `${url.origin}/in/${this.conf('key')}` });
+      case 'POST /api/logout': this.sql.exec('DELETE FROM sessions WHERE h = ?', me); return json({ ok: true }, 200, { 'set-cookie': 's=; Path=/; Max-Age=0' });
+    }
+    return fail('Not found.', 404);
+  }
+  async enter(req, setup) {
+    const now = Date.now();
+    this.fails = this.fails.filter(t => t > now - 15 * 60_000);
+    if (this.fails.length >= 10) return fail('Too many tries. Wait 15 minutes, then try again.', 429);
+    const password = String((await req.json().catch(() => ({}))).password || '');
+    if (setup) {
+      if (password.length < 10 || password.length > 200) return fail('Use at least 10 characters.', 400);
+      const salt = token(), pw = await hash(password, salt);
+      // Checked after the hash, so two people setting up at once cannot both win.
+      if (this.conf('pw')) return fail('This site already has a password. Sign in instead.', 409);
+      this.conf('salt', salt); this.conf('pw', pw); this.conf('key', token());
+      return this.startSession(req);
+    }
+    if (!this.conf('pw')) return fail('Create a password first.', 409);
+    this.fails.push(now); // counted before the slow part, so parallel guesses are counted too
+    if (password.length > 200 || !same(await hash(password, this.conf('salt')), this.conf('pw'))) return fail('That password is not right.', 401);
+    this.fails = this.fails.filter(t => t !== now);
+    return this.startSession(req);
+  }
+  async receive(req, rest) {
+    const i = rest.indexOf('/'), key = i < 0 ? rest : rest.slice(0, i), m = EXPORT.exec(i < 0 ? '' : rest.slice(i).replace(/\/{2,}/g, '/'));
+    if (!this.conf('key') || !same(key, this.conf('key'))) return fail('Not found.', 404);
+    if (req.method !== 'POST') return new Response('This address is working. Paste it into the Export screen of the Madden Companion App.');
+    if (!m) return fail('Not a Madden export.', 404);
+    if (Number(req.headers.get('content-length')) > MAX_EXPORT) return fail('Too big.', 413);
+    const body = req.headers.get('content-encoding') === 'gzip' ? await new Response(req.body.pipeThrough(new DecompressionStream('gzip'))).text() : await req.text();
+    if (body.length > MAX_EXPORT) return fail('Too big.', 413);
+    if (!/^\s*\{/.test(body)) return fail('Not a Madden export.', 400);
+    const path = (m[1] + '/' + m[2]).toLowerCase(), grp = path.replace(/\/[^/]+$/, '');
+    const known = this.sql.exec('SELECT 1 FROM inbox WHERE path = ?', path).toArray().length;
+    if (!known && this.sql.exec('SELECT COUNT(*) AS n FROM inbox').one().n >= 600) return fail('Full.', 507);
+    this.sql.exec('INSERT OR REPLACE INTO inbox VALUES (?, ?, ?, ?, 1)', path, grp, body, Date.now());
+    return json({ success: true });
+  }
+  inboxInfo() {
+    const r = this.sql.exec('SELECT SUM(pending) AS waiting, MAX(at) AS last FROM inbox').one();
+    return { waiting: r.waiting || 0, last: r.last || 0, quiet: Date.now() - (r.last || 0) > QUIET };
+  }
+  // Hands the waiting files to one open page at a time, with the rest of the same week so nothing is read alone.
+  claim() {
+    const now = Date.now(), info = this.inboxInfo();
+    if (!info.waiting || !info.quiet || Number(this.conf('leaseEnds') || 0) > now) return json({ items: [] });
+    const rows = this.sql.exec(`WITH g AS (SELECT grp FROM inbox WHERE pending = 1 GROUP BY grp ORDER BY MIN(at) LIMIT 8)
+      SELECT path, at, body FROM inbox WHERE (grp IN (SELECT grp FROM g) AND (pending = 1 OR at > ?))
+      OR (path LIKE '%/leagueteams' AND at > ?)`, now - DAY, now - DAY).toArray();
+    const claim = token();
+    this.conf('lease', claim); this.conf('leaseEnds', now + 120_000);
+    return new Response(`{"claim":"${claim}","items":[${rows.map(r => `{"path":${JSON.stringify(r.path)},"at":${r.at},"body":${JSON.stringify(r.body)}}`).join(',')}]}`,
+      { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+  }
+}
