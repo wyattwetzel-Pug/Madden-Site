@@ -50,7 +50,7 @@ header.team{position:relative;z-index:1;background:linear-gradient(color-mix(in 
 .hmt{position:relative;display:grid;grid-template-columns:minmax(0,1.09fr) minmax(0,1fr);gap:24px}
 .hmt>.card{margin-top:112px}
 .franchise{padding:62px 0 0;display:flex;flex-direction:column;align-items:flex-start}
-.franchise .art{position:absolute;z-index:1;inset-inline-start:calc(52.6% - 382px);bottom:-4px;width:400px;height:auto;filter:drop-shadow(0 12px 14px #0007);pointer-events:none}
+.franchise .art{position:absolute;z-index:1;bottom:0;width:400px;height:auto;filter:drop-shadow(0 12px 14px #0007);pointer-events:none}
 .franchise .ghost{position:absolute;inset-inline-end:51%;bottom:60px;font:italic 800 170px/1 var(--sc);color:var(--team);opacity:.16;pointer-events:none}
 .franchise small{letter-spacing:.2em;text-transform:uppercase;color:var(--ink);font-size:17px;font-weight:600}
 .franchise h1{position:relative;z-index:2;font-size:clamp(44px,4.3vw,64px);font-style:italic;font-weight:700;line-height:.98;margin-top:10px;color:#0d2a1a}.franchise h1 span{display:block}
@@ -381,6 +381,8 @@ dialog.pfd{width:min(1010px,96vw);border-radius:18px;border:2px solid #fff;overf
 .lgp .bar label{color:var(--ink);background:var(--cardbg);border:1.5px solid var(--edge);border-radius:14px;padding:6px 8px 6px 20px}
 .lgp>p small,.awp0 .src,.awp0 .src a{color:#dfe8dc}
 @media(max-width:760px){.stats main{background:linear-gradient(var(--bg) 130px,#143528 400px,#0b2119)}.st .mt,.hm .mt{height:210px;object-position:36% 50%;opacity:.75}}
+/* Home: the helmet or logo sits in the middle of the space between the record box and the Season Progress card. */
+@media(min-width:951px){.franchise{position:relative}.franchise .art,.franchise .big{inset-inline:calc(50% + 165px) auto;translate:-50% 0;max-width:calc(100% - 330px)}.franchise .art{translate:-53.5% 0}.franchise .big{height:auto}}
 /* history */
 .hst .sc{margin-top:22px}.hst .sth{align-items:flex-end}.hst .sth p{font-size:18px;margin-top:12px}.hst .sc>header svg{width:32px;height:32px;color:#b0842a}.hst table{font-size:19px;font-weight:500}.hst td .link{font-weight:700}.hst .block:first-of-type{margin-top:6px}.hst .block h3{font-family:var(--sc);font-size:22px;font-weight:700}
 </style></head><body>
