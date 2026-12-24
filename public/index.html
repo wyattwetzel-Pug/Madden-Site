@@ -891,11 +891,11 @@ const names1=async()=>{if(!EALL)try{EALL=await grab('ea.json')}catch{}reteam()};
 let EALL=null,RID=new Map(),mixed=false,mixK=[];
 const suf=x=>(/[\s,]+(jr|sr|ii|iii|iv|v)\.?$/i.exec(x)?.[1]||'').toLowerCase(),sfx=x=>String(x).replace(/[\s,]+(jr|sr|ii|iii|iv|v)\.?$/i,''),azKey=x=>{const[f,...l]=sfx(x).split(' ');return[l.join(''),f].map(y=>y.toLowerCase().replace(/[^a-z]/g,''))},skey=x=>short(sfx(x)).replace(/[^a-z]/g,'');
 function reteam(){if(!EALL||demo||fr||mixK[0]===S.league&&mixK[1]===S.seasons&&mixK[2]===by('meta','franchise')?.rosters)return;mixK=[S.league,S.seasons,by('meta','franchise')?.rosters];
- const y=byYear(),first=y[0]?seaOf(y[0]):new Map(),C=new Map();EALL.forEach(x=>{const k=skey(x[0]);C.has(k)?C.get(k).push(x):C.set(k,[x])});
+ const y=byYear(),first=y[0]?seaOf(y[0],1):new Map(),C=new Map();EALL.forEach(x=>{const k=skey(x[0]);C.has(k)?C.get(k).push(x):C.set(k,[x])});
  let seen=0,same=0;first.forEach(q=>{const l=C.get(skey(q.nm));if(l){seen++;same+=l.some(x=>x[5]===q.mv[0][1])}});
  // Until enough players have stats, go by what you picked when you started the franchise.
  const was=mixed;mixed=seen>=100?same/seen<.4:mixK[2]==='draft';if(!mixed){if(was||!EAL){EAL=EALL;EAX=null;RID=new Map()}return}
- RID=new Map();const own=y.flatMap((x,i)=>[...seaOf(x).values()].map(q=>({q,i}))),who=new Map();own.forEach(({q,i})=>{const o=who.get(q.rid);if(o)o.q.push(q);else who.set(q.rid,{rid:q.rid,nm:q.nm,i,q:[q]})});
+ RID=new Map();const own=y.flatMap((x,i)=>[...seaOf(x,1).values()].map(q=>({q,i}))),who=new Map();own.forEach(({q,i})=>{const o=who.get(q.rid);if(o)o.q.push(q);else who.set(q.rid,{rid:q.rid,nm:q.nm,i,q:[q]})});
  const cls=o=>{const h=(g,f)=>o.q.some(q=>['reg','post'].some(c=>q[c][g]&&(!f||f(q[c][g])))),run=sum(o.q,q=>n(q.reg.rush?.att)+n(q.post.rush?.att));return h('pass',v=>n(v.att)>4)?'q':h('kick')||h('punt')?'k':run>=8&&run>=5*sum(o.q,q=>q.gp+q.pg)?'r':h('rush')||h('rec')?'qrwt':'d'};
  // Madden numbers its players in alphabetical order, last name first, so when a short name fits several people the number says which one it is.
  const az=[...EALL].sort((a,b)=>{const[p,f]=azKey(a[0]),[q,g]=azKey(b[0]);return p<q?-1:p>q?1:f<g?-1:f>g?1:0}),ix=new Map(az.map((x,i)=>[x,i])),grp=new Map(),ids=[...who.values()].filter(o=>!o.i).map(o=>n(o.rid)).sort((a,b)=>a-b);
@@ -1283,11 +1283,12 @@ function keepTrack(s,rows,team,league){const wk=[...league,...S.league].filter(w
 const SHORT=new Map(),shrt=x=>{let y=SHORT.get(x);if(y===undefined)SHORT.set(x,y=short(x));return y};
 // One season of league box scores added up per player. It is kept until one of that season's weeks changes, since a long franchise has hundreds of thousands of lines.
 const SEA={};
-function seaOf(x){const ws=S.league.filter(w=>w.season===x.id&&w.ln&&w.type!=='pre').sort((a,b)=>wkn(a)-wkn(b)),old=SEA[x.id];if(old&&old.lns.length===ws.length&&ws.every((w,i)=>w.ln===old.lns[i]))return old.out;
+// Preseason counts only for working out who plays where, never in anyone's totals.
+function seaOf(x,pre){const id=x.id+(pre?'~pre':''),ws=S.league.filter(w=>w.season===x.id&&w.ln&&(pre||w.type!=='pre')).sort((a,b)=>wkn(a)-wkn(b)),old=SEA[id];if(old&&old.lns.length===ws.length&&ws.every((w,i)=>w.ln===old.lns[i]))return old.out;
  const out=new Map();ws.forEach(w=>{const at=wkn(w),c=w.type==='post'?'post':'reg',hit=new Set();for(const g in w.ln){const f=G[g].f,ex=LX[g];for(const l of w.ln[g]){const k=l[1]+'|'+shrt(l[2]);let q=out.get(k);if(!q)out.set(k,q={rid:l[1],nm:l[2],reg:{},post:{},gp:0,pg:0,mv:[]});
    if(!hit.has(k)){hit.add(k);c==='reg'?q.gp++:q.pg++;if(q.mv.at(-1)?.[1]!==l[0])q.mv.push([at,l[0]]);q.to=at}
    const v=q[c][g]??={};for(let i=0;i<f.length;i++)v[f[i][0]]=(v[f[i][0]]||0)+(+l[3+i]||0);for(let i=0;i<ex.length;i++){const x=+l[3+f.length+i]||0,kk=ex[i][0];v[kk]=ex[i][2]?Math.max(v[kk]||0,x):(v[kk]||0)+x}}}});
- SEA[x.id]={lns:ws.map(w=>w.ln),out};return out}
+ SEA[id]={lns:ws.map(w=>w.ln),out};return out}
 // Where and when each player has been seen, and how complete each season is. The Hall of Fame and the Career Center both use this to tell when a career is over.
 const presence=memo(()=>[S.seasons,S.games,S.league,S.rosters,S.career],()=>{const ys=byYear(),seen={},onR={},rn=ys.map(()=>0),ix=id=>ys.findIndex(x=>x.id===id),see=(k,i)=>{const s=seen[k]??={i:-1,mv:[]};s.i=Math.max(s.i,i);return s};
  ys.forEach((x,i)=>seaOf(x).forEach((q,k)=>{const s=see(k,i);q.mv.forEach(m=>s.mv.push([i*1000+m[0],m[1],i]))}));
