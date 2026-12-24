@@ -18,6 +18,23 @@ const MAX_DOC = 1_000_000, MAX_EXPORT = 6_000_000, QUIET = 12_000, DAY = 86_400_
 // What the Companion App sends after the private part of the address.
 const EXPORT = /^\/([\w-]{1,30}\/\d{1,20})\/(leagueteams|standings|freeagents\/roster|team\/\d{1,20}\/roster|week\/(?:pre|reg)\/\d{1,2}\/(?:schedules|team\w*|passing|rushing|receiving|defense|kicking|punting))\/?$/i;
 
+// EA's public Madden ratings page, searched for one name. Its data sits in the page as JSON.
+const RATINGS = 'https://www.ea.com/games/madden-nfl/ratings';
+async function askEA(name) {
+  const r = await fetch(`${RATINGS}?search=${encodeURIComponent(name)}`, { headers: { accept: 'text/html', 'accept-language': 'en-US' }, signal: AbortSignal.timeout(12_000) });
+  if (!r.ok) throw new Error('EA answered ' + r.status);
+  const t = await r.text(), at = t.indexOf('id="__NEXT_DATA__"'), from = t.indexOf('>', at) + 1;
+  if (at < 0) throw new Error('EA page changed');
+  const items = JSON.parse(t.slice(from, t.indexOf('</script>', from))).props?.pageProps?.ratingDetails?.items;
+  if (!Array.isArray(items)) throw new Error('EA page changed');
+  return items.slice(0, 12).map(x => ({
+    name: `${x.firstName} ${x.lastName}`, por: /\/(\d+)\.png/.exec(x.avatarUrl || '')?.[1] || '', team: x.team?.label || '', pos: x.position?.id || '', num: x.jerseyNum,
+    age: x.age, ht: x.height, wt: x.weight, col: x.college || '', exp: x.yearsPro, arch: x.archetype?.label || '', week: x.iteration?.label || '',
+    ab: (x.playerAbilities || []).map(a => [a.label, a.type?.id === 'xFactor' ? 1 : 0]),
+    r: Object.fromEntries(Object.entries(x.stats || {}).filter(([, v]) => typeof v?.value === 'number').map(([k, v]) => [k, v.value])),
+  }));
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -37,7 +54,8 @@ export class Store extends DurableObject {
       CREATE TABLE IF NOT EXISTS sessions (h TEXT PRIMARY KEY, expires INTEGER);
       CREATE TABLE IF NOT EXISTS inbox (path TEXT PRIMARY KEY, grp TEXT, body TEXT, at INTEGER, pending INTEGER);
       CREATE INDEX IF NOT EXISTS inbox_grp ON inbox (grp);
-      CREATE TABLE IF NOT EXISTS refused (path TEXT PRIMARY KEY, why TEXT, at INTEGER);`);
+      CREATE TABLE IF NOT EXISTS refused (path TEXT PRIMARY KEY, why TEXT, at INTEGER);
+      CREATE TABLE IF NOT EXISTS ratings (name TEXT PRIMARY KEY, body TEXT, at INTEGER);`);
     this.fails = [];
   }
   conf(k, v) {
@@ -106,11 +124,26 @@ export class Store extends DurableObject {
         this.sql.exec('UPDATE inbox SET pending = 1');
         this.conf('leaseEnds', 0);
         return json({ ok: true });
+      case 'GET /api/ratings': return this.ratings(url.searchParams.get('name') || '');
       case 'GET /api/address': return json({ address: `${url.origin}/in/${this.conf('key')}` });
       case 'POST /api/address': this.conf('key', token()); return json({ address: `${url.origin}/in/${this.conf('key')}` });
       case 'POST /api/logout': this.sql.exec('DELETE FROM sessions WHERE h = ?', me); return json({ ok: true }, 200, { 'set-cookie': 's=; Path=/; Max-Age=0' });
     }
     return fail('Not found.', 404);
+  }
+  // EA updates ratings weekly, so a day-old copy is fine, and an older one beats nothing when EA can't be reached.
+  async ratings(name) {
+    name = name.trim().toLowerCase();
+    if (!/^[\p{L}\p{M}.'’ -]{2,60}$/u.test(name)) return fail('Bad request.', 400);
+    const old = this.sql.exec('SELECT body, at FROM ratings WHERE name = ?', name).toArray()[0];
+    const send = body => new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    if (old && old.at > Date.now() - DAY) return send(old.body);
+    try {
+      const body = JSON.stringify({ players: await askEA(name) });
+      this.sql.exec('INSERT OR REPLACE INTO ratings VALUES (?, ?, ?)', name, body, Date.now());
+      this.sql.exec('DELETE FROM ratings WHERE name NOT IN (SELECT name FROM ratings ORDER BY at DESC LIMIT 3000)');
+      return send(body);
+    } catch (x) { return old ? send(old.body) : fail('EA’s ratings can’t be reached right now. ' + String(x?.message || '').slice(0, 60), 502); }
   }
   async enter(req, setup) {
     const now = Date.now();
