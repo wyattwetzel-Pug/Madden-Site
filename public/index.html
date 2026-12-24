@@ -867,7 +867,7 @@ Object.assign(IC,Object.fromEntries(Object.entries({
  crown:'M3 8.500l4.500 4L12 4.500l4.500 8 4.500-4-1.700 10H4.700zM5 21h14',
  grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
  plus:'M12 4v16M4 12h16'}).map(([k,d])=>[k,`<path ${ln} d="${d}"/>`])));
-const HELMET={WAS:'helmet-was.webp'};
+const HELMET={WAS:'helmet-was.webp',BUF:'helmet-buf.webp'};
 const isCup=a=>/champion/i.test(a.name||'');
 // Pro Bowl and All-Pro teams have dozens of players, so a season's picks are saved together in meta/honors~season and read back here as single awards.
 const HN=[['pb','Pro Bowl',/^pro[- ]?bowl(er)?s?$/i],['ap','All-Pro',/^((first|second|1st|2nd)[- ]team )?all[- ]?pro\b/i]],hkind=a=>HN.find(h=>h[2].test((a.name||'').trim()))?.[0]||'';
