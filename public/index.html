@@ -680,7 +680,10 @@ function deckTeam(c){const s=season();if(fr)return S.sq(c).map(p=>({...p,id:xid(
 const teamsIn=s=>{const l=standings(s).map(x=>x.c);return[...new Set([mine(s),...(l.length>1?l:Object.keys(T))])].sort((a,b)=>tn(a).localeCompare(tn(b)))};
 const teamPick=s=>{const c=oth()||mine(s),me=mine(s);return`<label class="tpk">${logo(c,'in',true,80,'')}<span class="vh">Team</span><select id="ptm">${opt([[me,tn(me)+' (you)'],...teamsIn(s).filter(x=>x!==me).map(x=>[x,tn(x)])],c)}</select>${ic('down')}</label>`};
 function lineup(u,ps=oth()?deckTeam(oth()):squad(),order=oth()?{}:depth().order||{}){const slots=UNIT[u].flat(),out={},used=new Set(),who=id=>ps.find(p=>p.id===id||p.ea===id);
- const rate=(sl,p)=>fr?(sl[4]?rets(sl,p)*1e5:0)+p.rt:sl[4]?n(p.kr)*100+n(p.ovr)/100:n(p.ovr),pool=(sl,k)=>ps.filter(p=>!fr&&mixed&&sl[4]&&!n(p.kr)?false:fr?p.gp!==0&&(sl[4]?k===2&&rets(sl,p):sl[k].includes(p.pos)):sl[k].includes(p.pos)).sort((a,b)=>(k===3&&!fr&&sl[k].indexOf(a.pos)-sl[k].indexOf(b.pos))||rate(sl,b)-rate(sl,a)||a.name.localeCompare(b.name));
+ // On your franchise's offense, backs and tight ends stay at their own position. With no fullback on the team, the lowest rated back plays there.
+ const stick=u==='off'&&!fr,set=new Set(Object.values(order).map(l=>l[0])),hbs=ps.filter(p=>p.pos==='HB').sort((a,b)=>n(b.ovr)-n(a.ovr)||a.name.localeCompare(b.name));
+ const lb=stick&&hbs.length>1&&!ps.some(p=>p.pos==='FB')&&!order.FB?.some(who)?hbs.filter(p=>!set.has(p.id)&&!set.has(p.ea)).at(-1):undefined;
+ const rate=(sl,p)=>fr?(sl[4]?rets(sl,p)*1e5:0)+p.rt:sl[4]?n(p.kr)*100+n(p.ovr)/100:n(p.ovr),pool=(sl,k)=>ps.filter(p=>p===lb?k===2&&sl[0]==='FB':stick&&k===3&&/^(TE|HB|FB)$/.test(sl[0])?false:!fr&&mixed&&sl[4]&&!n(p.kr)?false:fr?p.gp!==0&&(sl[4]?k===2&&rets(sl,p):sl[k].includes(p.pos)):sl[k].includes(p.pos)).sort((a,b)=>(k===3&&!fr&&sl[k].indexOf(a.pos)-sl[k].indexOf(b.pos))||rate(sl,b)-rate(sl,a)||a.name.localeCompare(b.name));
  const start=(sl,p)=>{if(p){out[sl[0]]={sl,p,b:[]};used.add(p.id)}else out[sl[0]]={sl,p:null,b:[]}};
  const deal=slots,mineOf=sl=>(order[sl[0]]||[]).map(who).filter(Boolean);
  deal.forEach(sl=>{const p=mineOf(sl)[0];if(p&&!used.has(p.id))start(sl,p)});
@@ -689,7 +692,7 @@ function lineup(u,ps=oth()?deckTeam(oth()):squad(),order=oth()?{}:depth().order|
  const key=sl=>sl[2].join(),dealt=new Set();
  deal.forEach(sl=>mineOf(sl).slice(1).forEach(p=>{const o=out[sl[0]];if(!used.has(p.id)&&!dealt.has(key(sl)+p.id)&&o.b.length<3){o.b.push(p);dealt.add(key(sl)+p.id)}}));
  for(let i=0;i<3;i++)deal.forEach(sl=>{const o=out[sl[0]];if(o.b.length>i)return;const p=pool(sl,2).find(q=>!used.has(q.id)&&!dealt.has(key(sl)+q.id));if(p){o.b.push(p);dealt.add(key(sl)+p.id)}});
- deal.forEach(sl=>{const o=out[sl[0]];if(!o.b.length)o.b=[...pool(sl,2),...pool(sl,3)].filter(q=>q.id!==o.p?.id&&(sl[0]==='H'||!used.has(q.id))).slice(0,2)});
+ if(!stick)deal.forEach(sl=>{const o=out[sl[0]];if(!o.b.length)o.b=[...pool(sl,2),...pool(sl,3)].filter(q=>q.id!==o.p?.id&&(sl[0]==='H'||!used.has(q.id))).slice(0,2)});
  return out}
 const ini=x=>{x=String(x).trim();if(/^\S\.\S\.?\s/.test(x))return x;const m=/^(\S)(?:\.|\S*\s)\s*(.+)$/.exec(x);return m?m[1]+'. '+m[2]:x},rets=(sl,p)=>n(sl[0]==='PR'?p.pr:p.kr),rateOf=(sl,p)=>fr?sl[4]&&rets(sl,p)?[rets(sl,p),sl[0]]:[p.gp<0?'–':p.gp,'GP']:sl[4]&&n(p.kr)?[n(p.kr),sl[0]]:[n(p.ovr)||'–','OVR'];
 const trait=p=>{const i=DEV.indexOf(p?.dev||(p?.ab?'Superstar':''));return i<0?'':'d'+i};
