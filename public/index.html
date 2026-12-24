@@ -1544,7 +1544,7 @@ const league=()=>by('meta','league')?.teams||{};
 const teamOf=o=>{const t=Object.values(T),nk=String(o.displayname||o.nickname||o.abbrname),m=t.find(x=>[o.displayname,o.nickname].some(q=>String(q||'').toLowerCase()===x.n.toLowerCase()));return{a:m?m.a:'OTH',n:nk,user:!!o.username}};
 const slot=o=>{const w=n(o.weekindex)+1;return n(o.stageindex)===0?{type:'pre',week:w}:w<19?{type:'reg',week:w}:w===22||w>23?null:{type:'post',week:w===23?4:w-18}};
 const gkey=o=>{const s=slot(o);return s&&n(o.seasonindex)+'|'+s.type+'|'+s.week};
-const short=x=>{x=String(x).toLowerCase().trim().replace(/^(\S)\.\S\.?\s+/,'$1.');return/^\S\./.test(x)?x.replace(/\.\s+/,'.'):x.replace(/^(\S)\S*\s+/,'$1.')};
+const short=x=>{x=String(x).toLowerCase().trim().replace(/^(\S)\.\S\.?\s+/,'$1.');return(/^\S\./.test(x)?x:x.replace(/^(\S)\S*\s+/,'$1.')).replace(/\.\s+/g,'.')};
 async function pickFiles(fs){const o=open,box=$('imo');box.textContent='Reading your files';const{out,bad}=await readFiles(fs);if(open!==o)return;
  const teams={...league()};out.team.forEach(t=>teams[String(t.teamid)]=teamOf(t));const c=[[new Set(out.sched.map(gkey)).size,'week of games','weeks of games'],[out.tstat.length,'team box score','team box scores'],[Object.keys(G).reduce((a,k)=>a+out[k].length,0),'player stat line','player stat lines'],[out.roster.length,'roster player','roster players']].filter(x=>x[0]);
  const ids=Object.keys(teams),freshIds=out.team.map(t=>String(t.teamid)),list=freshIds.length?freshIds:ids,sn=season(),us=list.filter(i=>teams[i].user);
