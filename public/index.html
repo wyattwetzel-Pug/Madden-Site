@@ -857,7 +857,7 @@ function reteam(){if(!EALL||demo||fr||mixK[0]===S.league&&mixK[1]===S.seasons)re
  who.forEach(o=>{if(o.i&&!(n(o.rid)>=ids[0]&&n(o.rid)<=ids.at(-1)))return;const c=cls(o),k=skey(o.nm),all=C.get(k)||[],at=c=>all.filter(x=>c.includes(PG(x[1])));let l=at(c);if(!l.length&&c==='r')l=at('qrwt');const e1=l.filter(x=>suf(x[0])===suf(o.nm));if(e1.length)l=e1;if(!l.length&&all.length===1)l=all;
   if(!l.length)return;o.l=l.map(x=>[ix.get(x),x]).sort((a,b)=>a[0]-b[0]);grp.has(k)?grp.get(k).push(o):grp.set(k,[o])});
  const take=(o,x)=>{if(![...RID.values()].includes(x))RID.set(o.rid,x)},later=[];
- grp.forEach(g=>{g.sort((a,b)=>a.rid-b.rid);if(g.length===1&&g[0].l.length===1)take(g[0],g[0].l[0][1]);else later.push(g)});
+ grp.forEach(g=>{g.sort((a,b)=>a.rid-b.rid);const sure=g.filter(o=>o.l.length===1&&!g.some(p=>p!==o&&p.l.some(y=>y[1]===o.l[0][1])));sure.forEach(o=>take(o,o.l[0][1]));g=g.filter(o=>!sure.includes(o));if(g.length)later.push(g)});
  // Longest run of sure matches in the same order in both lists.
  const A=[...RID].map(([r,x])=>[n(r),ix.get(x)]).sort((a,b)=>a[0]-b[0]),L=A.map(()=>1),P=A.map(()=>-1);let end=0;A.forEach((a,i)=>{for(let j=0;j<i;j++)if(A[j][1]<a[1]&&L[j]+1>L[i]){L[i]=L[j]+1;P[i]=j}if(L[i]>L[end])end=i});const an=[];for(let i=end;A.length&&i>=0;i=P[i])an.unshift(A[i]);
  // Everyone sharing a short name is placed together, in order, where the numbers fit their neighbors best. EA's list has a few players the
