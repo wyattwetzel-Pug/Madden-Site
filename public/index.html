@@ -608,7 +608,7 @@ const played=(id,s='reg')=>games(id).filter(g=>fin(g)&&inScope(g,s));
 const tally=gs=>{const r={W:0,L:0,T:0};gs.forEach(g=>r[res(g)]++);return r};
 const rec=gs=>{const r=tally(gs);return r.W+'–'+r.L+(r.T?'–'+r.T:'')};
 const sum=(gs,f)=>gs.reduce((a,g)=>a+n(f(g)),0);
-const pname=id=>by('players',id)?.name||onePlayer(id)?.name||'Removed player';
+const pname=id=>{const a=by('players',id)?.name;return a&&!/^\S\.\S/.test(a)?a:onePlayer(id)?.name||a||'Removed player'};
 const add=(o,v)=>{for(const k in v||{})o[k]=n(o[k])+n(v[k]);return o};
 const typedG=t=>Object.keys(G).some(g=>t.v?.[g]);
 function lines(id,s,g){ // player totals for a season
