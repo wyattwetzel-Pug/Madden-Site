@@ -78,6 +78,7 @@
   window.maddenHost = {
     onExport: f => { onExport = f; },
     address: () => api('address'), newAddress: () => api('address', {}),
+    ratings: name => api('ratings?name=' + encodeURIComponent(name)),
     again: () => api('inbox/again', {}),
     logout: async () => { await api('logout', {}); location.reload(); },
     info: () => info,
