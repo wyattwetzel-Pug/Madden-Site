@@ -684,7 +684,7 @@ function lineup(u,ps=squad()){const slots=UNIT[u].flat(),order=depth().order||{}
  for(let i=0;i<3;i++)deal.forEach(sl=>{const o=out[sl[0]];if(o.b.length>i)return;const p=pool(sl,2).find(q=>!used.has(q.id)&&!dealt.has(key(sl)+q.id));if(p){o.b.push(p);dealt.add(key(sl)+p.id)}});
  deal.forEach(sl=>{const o=out[sl[0]];if(!o.b.length)o.b=[...pool(sl,2),...pool(sl,3)].filter(q=>q.id!==o.p?.id&&(sl[0]==='H'||!used.has(q.id))).slice(0,2)});
  return out}
-const ini=x=>{x=String(x).trim();const m=/^(\S)(?:\.|\S*\s)\s*(.+)$/.exec(x);return m?m[1]+'. '+m[2]:x},rets=(sl,p)=>n(sl[0]==='PR'?p.pr:p.kr),rateOf=(sl,p)=>fr?sl[4]&&rets(sl,p)?[rets(sl,p),sl[0]]:[p.gp<0?'–':p.gp,'GP']:sl[4]&&n(p.kr)?[n(p.kr),sl[0]]:[n(p.ovr)||'–','OVR'];
+const ini=x=>{x=String(x).trim();if(/^\S\.\S\.?\s/.test(x))return x;const m=/^(\S)(?:\.|\S*\s)\s*(.+)$/.exec(x);return m?m[1]+'. '+m[2]:x},rets=(sl,p)=>n(sl[0]==='PR'?p.pr:p.kr),rateOf=(sl,p)=>fr?sl[4]&&rets(sl,p)?[rets(sl,p),sl[0]]:[p.gp<0?'–':p.gp,'GP']:sl[4]&&n(p.kr)?[n(p.kr),sl[0]]:[n(p.ovr)||'–','OVR'];
 const trait=p=>{const i=DEV.indexOf(p?.dev||(p?.ab?'Superstar':''));return i<0?'':'d'+i};
 const face=p=>`<span class="face ${trait(p)}"><svg viewBox="0 0 100 78" aria-hidden="true"><path fill="currentColor" d="M50 8c11 0 18 8 18 20 0 8-3 14-7 18v7c14 4 25 9 29 25H10c4-16 15-21 29-25v-7c-4-4-7-10-7-18C32 16 39 8 50 8z"/></svg>${p?.por?`<img src="${/^https/.test(p.por)?e(p.por):PHOTO+e(p.por)+'.png'}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}</span>`;
 let pt='off';
