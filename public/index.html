@@ -851,16 +851,21 @@ function reteam(){if(!EALL||demo||fr||mixK[0]===S.league&&mixK[1]===S.seasons)re
  let seen=0,same=0;first.forEach(q=>{const l=C.get(skey(q.nm));if(l){seen++;same+=l.some(x=>x[5]===q.mv[0][1])}});
  const was=mixed;mixed=seen>=100&&same/seen<.4;if(!mixed){if(was||!EAL){EAL=EALL;EAX=null;RID=new Map()}return}
  RID=new Map();const own=y.flatMap((x,i)=>[...seaOf(x).values()].map(q=>({q,i}))),who=new Map();own.forEach(({q,i})=>{const o=who.get(q.rid);if(o)o.q.push(q);else who.set(q.rid,{rid:q.rid,nm:q.nm,i,q:[q]})});
- const cls=o=>{const h=(g,f)=>o.q.some(q=>['reg','post'].some(c=>q[c][g]&&(!f||f(q[c][g]))));return h('pass',v=>n(v.att)>4)?'q':h('kick')||h('punt')?'k':h('rush')||h('rec')?'qrwt':'d'};
+ const cls=o=>{const h=(g,f)=>o.q.some(q=>['reg','post'].some(c=>q[c][g]&&(!f||f(q[c][g])))),run=sum(o.q,q=>n(q.reg.rush?.att)+n(q.post.rush?.att));return h('pass',v=>n(v.att)>4)?'q':h('kick')||h('punt')?'k':run>=8&&run>=5*sum(o.q,q=>q.gp+q.pg)?'r':h('rush')||h('rec')?'qrwt':'d'};
  // Madden numbers its players in alphabetical order, last name first, so when a short name fits several people the number says which one it is.
  const az=[...EALL].sort((a,b)=>{const[p,f]=azKey(a[0]),[q,g]=azKey(b[0]);return p<q?-1:p>q?1:f<g?-1:f>g?1:0}),ix=new Map(az.map((x,i)=>[x,i])),grp=new Map(),ids=[...who.values()].filter(o=>!o.i).map(o=>n(o.rid)).sort((a,b)=>a-b);
- who.forEach(o=>{if(o.i&&!(n(o.rid)>=ids[0]&&n(o.rid)<=ids.at(-1)))return;const c=cls(o),all=C.get(skey(o.nm))||[];let l=all.filter(x=>c.includes(PG(x[1]))),jr=suf(o.nm),e1=l.filter(x=>suf(x[0])===jr);if(e1.length)l=e1;const k=skey(o.nm)+'|'+(l.length?c+(e1.length?jr:'*'):'');if(!l.length&&all.length!==1)return;const g=grp.get(k)||{l:l.length?l:all,o:[]};g.o.push(o);grp.set(k,g)});
+ who.forEach(o=>{if(o.i&&!(n(o.rid)>=ids[0]&&n(o.rid)<=ids.at(-1)))return;const c=cls(o),k=skey(o.nm),all=C.get(k)||[],at=c=>all.filter(x=>c.includes(PG(x[1])));let l=at(c);if(!l.length&&c==='r')l=at('qrwt');const e1=l.filter(x=>suf(x[0])===suf(o.nm));if(e1.length)l=e1;if(!l.length&&all.length===1)l=all;
+  if(!l.length)return;o.l=l.map(x=>[ix.get(x),x]).sort((a,b)=>a[0]-b[0]);grp.has(k)?grp.get(k).push(o):grp.set(k,[o])});
  const take=(o,x)=>{if(![...RID.values()].includes(x))RID.set(o.rid,x)},later=[];
- grp.forEach(g=>{g.l.sort((a,b)=>ix.get(a)-ix.get(b));g.o.sort((a,b)=>n(a.rid)-n(b.rid));if(g.l.length===1&&g.o.length===1)take(g.o[0],g.l[0]);else later.push(g)});
- // Longest run of sure matches in the same order in both lists. The rest have to fit between their neighbors.
+ grp.forEach(g=>{g.sort((a,b)=>a.rid-b.rid);if(g.length===1&&g[0].l.length===1)take(g[0],g[0].l[0][1]);else later.push(g)});
+ // Longest run of sure matches in the same order in both lists.
  const A=[...RID].map(([r,x])=>[n(r),ix.get(x)]).sort((a,b)=>a[0]-b[0]),L=A.map(()=>1),P=A.map(()=>-1);let end=0;A.forEach((a,i)=>{for(let j=0;j<i;j++)if(A[j][1]<a[1]&&L[j]+1>L[i]){L[i]=L[j]+1;P[i]=j}if(L[i]>L[end])end=i});const an=[];for(let i=end;A.length&&i>=0;i=P[i])an.unshift(A[i]);
- const can=(o,x)=>{const r=n(o.rid),j=ix.get(x),a=an.filter(z=>z[0]<r).at(-1),b=an.find(z=>z[0]>r);return(!a||j>a[1]&&r-a[0]>=j-a[1])&&(!b||j<b[1]&&b[0]-r>=b[1]-j)};
- later.forEach(g=>{if(g.l.length===g.o.length)return g.o.forEach((o,i)=>take(o,g.l[i]));g.o.forEach(o=>{const l=g.l.filter(x=>can(o,x));if(l.length===1&&g.o.filter(p=>can(p,l[0])).length===1)take(o,l[0])})});
+ // Everyone sharing a short name is placed together, in order, where the numbers fit their neighbors best. EA's list has a few players the
+ // league doesn't, so a small misfit is allowed. A tie is left alone.
+ const over=(d,r)=>Math.max(0,d-r),fit1=(r,j)=>{const a=an.filter(z=>z[0]<r).at(-1),b=an.find(z=>z[0]>r);return a&&j<=a[1]||b&&j>=b[1]?Infinity:(a?over(j-a[1],r-a[0]):0)+(b?over(b[1]-j,b[0]-r):0)};
+ later.forEach(g=>{let best=Infinity,next=Infinity,win=null;const f=g.map(o=>o.l.map(([j])=>fit1(n(o.rid),j)));(function go(i,last,cost,out){if(cost>next)return;if(i===g.length){if(cost<best){next=best;best=cost;win=out}else if(cost<next)next=cost;return}
+   const r=n(g[i].rid);g[i].l.forEach(([j,x],k)=>{if(last&&j<=last[1]||f[i][k]===Infinity)return;go(i+1,[r,j],cost+f[i][k]+(last?over(j-last[1],r-last[0]):0),[...out,x])});go(i+1,last,cost+6,[...out,null])})(0,null,0,[]);
+  if(next>best)g.forEach((o,i)=>win[i]&&take(o,win[i]))});
  const team=new Map([...RID].map(([r,x])=>[x,who.get(r).q.at(-1).mv.at(-1)[1]]));EAL=EALL.map(x=>{const z=[...x];z[5]=team.get(x)||'';return z});const at=new Map(EALL.map((x,i)=>[x,EAL[i]]));RID.forEach((x,r)=>RID.set(r,at.get(x)));EAX=null}
 // Your team's stand-in list: the real roster, or after a fantasy draft everyone Madden has sent a stat for.
 const devOf=x=>x?.[6]?DEV[x[6]]:'';
