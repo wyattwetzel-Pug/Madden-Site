@@ -4,17 +4,17 @@
 <title>My Madden tracker</title>
 <meta name="claude:search" content="A Madden franchise tracker with tabs for home, schedule, games, team stats, players, the whole league, awards and history. The player loads Madden Companion App export files or types in scores, box scores, rosters and trophies, and season totals, leaders and records add themselves up. It has a big scoreboard look in the colors of the chosen NFL team. Also known as a franchise log, season tracker or stat book.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='16' rx='15' ry='9' fill='%235a1414' transform='rotate(-35 16 16)'/%3E%3Cpath d='M11 20l10-8' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Saira+Extra+Condensed:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Saira:ital,wdth,wght@1,75,700..800&family=Saira+Extra+Condensed:wght@500;700;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#121314);--ink:light-dark(#131516,#f1f1ef);--soft:light-dark(#5b6063,#a9adaf);--line:light-dark(#d9dbdc,#33373a);--field:light-dark(#f1f2f2,#1d2022);--team:#1d2a24;--acc:#f3c74f;--accink:#111;
---big:"Saira Extra Condensed","Arial Narrow",Impact,sans-serif}
+--big:"Saira Extra Condensed","Arial Narrow",Impact,sans-serif;--it:italic 700 1em/1.05 Saira,"Arial Narrow",sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 li[data-act]{cursor:pointer}li[data-act]:hover{background:var(--field)}
 html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
-.pad{padding-inline:max(16px,calc((100vw - 1200px)/2))}
+.pad{padding-inline:max(16px,calc((100vw - 1360px)/2))}
 h1,h2,h3{font-family:var(--big);font-weight:700;line-height:1.05;margin:0}
 h1{font-size:40px}h2{font-size:30px}h3{font-size:22px}
 p{margin:0}
@@ -30,34 +30,72 @@ a{color:inherit}
 .team{background:var(--team);color:#fff}
 .team .btn{border-color:#fff}.team .btn.go{background:var(--acc);border-color:var(--acc);color:var(--accink)}
 .top{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding-block:12px}
-.top b{font:800 26px/1 var(--big);margin-inline-end:auto}
-.top select{background:transparent;border:1px solid #fff9;border-radius:4px;min-height:44px;padding:6px 10px;color:#fff;max-width:210px}
+.top b{font:var(--it);font-stretch:75%;font-size:29px;margin-inline-end:auto;display:flex;align-items:center;gap:16px}
+.top b svg{width:38px;height:28px;padding-inline-end:16px;box-sizing:content-box;border-inline-end:1px solid #fff5}
+.top .btn{display:inline-flex;align-items:center;gap:9px;border-radius:8px}.top .btn svg{width:20px;height:20px}
+.top #newseason{border-color:color-mix(in srgb,var(--acc) 60%,transparent)}.top #newseason svg{color:var(--acc)}
+.top .btn.go,.hm .btn.go{background:linear-gradient(color-mix(in srgb,var(--acc) 88%,#fff),color-mix(in srgb,var(--acc) 88%,#7a3b00))}
+.top select{background:#0004;border:1px solid #fff5;border-radius:8px;min-height:44px;padding:6px 10px;color:#fff;max-width:210px}
 .top option{background:#222;color:#fff}
 .top claude-people,.top claude-comment,.top claude-share{--claude-color:#fff;--claude-background:transparent;--claude-height:44px}
 nav{display:flex;overflow-x:auto;border-top:1px solid #fff4;scrollbar-width:none}
 nav a{flex:none;padding:12px 16px 9px;text-decoration:none;font-weight:600;border-bottom:5px solid transparent;color:#fff}
 nav a:first-child{margin-inline-start:-16px}
 nav a[aria-current]{border-color:var(--acc)}
-.hero{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(20px,4vw,56px);padding-block:clamp(20px,3vw,40px) 28px;align-items:end;border-top:1px solid #fff4}
-.hero .rec{font:800 clamp(110px,15vw,190px)/.8 var(--big);display:block;margin:18px 0 20px;white-space:nowrap}
-.hero .rec.long{font-size:clamp(84px,11vw,132px)}
-.hero p+p{margin-top:2px}
-.hero .btn{margin-top:18px}
+/* home */
+header.team{position:relative;z-index:1;background:linear-gradient(color-mix(in srgb,var(--team) 62%,#080204),color-mix(in srgb,var(--team) 40%,#080204))}
+:root.home{color-scheme:dark;--bg:color-mix(in srgb,var(--team) 22%,#0b0506);--ink:#f6ece2;--soft:#c5b3aa;--cream:#f1dfcc;--edge:color-mix(in srgb,var(--team) 55%,#b98a6a66);--card:color-mix(in srgb,var(--team) 14%,#0d0708)}
+:root.home body{background:radial-gradient(60% 420px at 50% 100%,color-mix(in srgb,var(--team) 80%,#b0101c55),transparent),radial-gradient(40% 520px at 0 72%,color-mix(in srgb,var(--team) 90%,transparent),transparent),radial-gradient(40% 520px at 100% 72%,color-mix(in srgb,var(--team) 90%,transparent),transparent),var(--bg);min-height:100vh}
+.hm{padding-block:26px 48px;overflow-x:clip}
+.hm h1,.hm h2{font:var(--it);font-stretch:75%;text-transform:uppercase;color:var(--cream)}
+.hm h2{font-size:25px;flex:1}
+.hm svg{flex:none}
+.hmt{display:grid;grid-template-columns:minmax(0,1.13fr) minmax(0,1fr);gap:24px;align-items:stretch}
+.franchise{position:relative;isolation:isolate;min-height:452px;padding:24px 0 24px 24px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.franchise .art{position:absolute;z-index:-1;inset-inline-end:-28px;bottom:-22px;width:min(520px,72%);height:auto}
+.franchise::before{content:"";position:absolute;z-index:-2;inset:-30px -10% -60px 20%;background:radial-gradient(closest-side,color-mix(in srgb,var(--team) 85%,#000),transparent)}
+.franchise .ghost{position:absolute;z-index:-1;inset-inline-end:0;top:50%;translate:0 -50%;font:var(--it);font-stretch:75%;font-size:clamp(130px,17vw,250px);color:var(--acc);opacity:.2}
+.franchise small{letter-spacing:.2em;text-transform:uppercase;color:var(--cream);font-size:14px}
+.franchise h1{font-size:clamp(38px,4vw,58px);font-weight:800;line-height:.95;margin-top:6px}.franchise h1 span{display:block}
+.franchise h1::after{content:"";display:block;width:60px;height:6px;border-radius:3px;background:var(--acc);margin:22px 0 20px}
+.franchise .rec{font:var(--it);font-stretch:75%;font-weight:800;font-size:clamp(92px,9vw,128px);line-height:.86;color:var(--cream);white-space:nowrap}
+.franchise .rec.long{font-size:clamp(70px,6.6vw,96px)}
+.franchise p{color:var(--ink)}.franchise .tagl{color:var(--soft);margin-top:8px}
+.franchise .nx{display:flex;align-items:center;gap:14px;margin:16px 0;font-size:18px}
+.bdg{display:inline-grid;place-items:center;height:30px;min-width:48px;padding-inline:8px;font:700 20px/1 var(--big);color:#fff;transform:skewX(-14deg);border-radius:3px;border-inline-end:6px solid}
+.hm .btn{border-radius:8px}.hm .btn.go{border-color:transparent;color:var(--accink)}
+.franchise .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:214px}.franchise .btn svg{width:22px;height:22px}
+.card{background:linear-gradient(160deg,var(--card),#0c0607 75%);border:1px solid var(--edge);border-radius:20px;padding:20px 24px;box-shadow:0 14px 40px #0006}
+.card>header{display:flex;align-items:center;gap:16px;border-bottom:1px solid #b98a6a4d;padding-bottom:14px;min-height:46px}
+.card>header>svg{width:28px;height:28px;color:var(--acc)}
+.card>header a{display:grid;place-items:center;width:44px;height:44px;margin:-8px -14px -8px 0}.card>header a svg,.qa svg:last-child{width:18px;height:18px}
+.lg{display:flex;gap:18px;font-size:15px}.lg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:7px}
+.hmc{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1.17fr) minmax(0,1fr);gap:24px;margin-top:34px}
+.ldr{list-style:none;margin:0;padding:0}.ldr li{display:flex;align-items:center;gap:20px;min-height:60px;border-top:1px solid #b98a6a40;padding:6px 14px}.ldr li:first-child{border-top:0}
+.ldr svg{width:28px;height:28px;color:color-mix(in srgb,var(--acc) 62%,#8a5a48)}.ldr span{flex:1;font-size:17px;font-weight:500}.ldr b{font:700 30px/1 var(--big)}.ldr .link{min-height:24px}
+.none{display:grid;justify-items:center;text-align:center;padding:12px 10px 6px}.none svg{width:88px;height:76px;color:#6b4038}.none b{font:italic 600 19px/1.4 Barlow,sans-serif;margin-top:6px}.none p{font-style:italic;color:var(--soft);max-width:310px}
+.card .rows li:hover{background:none}
+.qa{display:flex;align-items:center;gap:20px;width:100%;min-height:58px;margin-top:16px;padding:8px 18px 8px 22px;border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);border-radius:10px;background:#ffffff08;font-size:18px;font-weight:600;text-align:start}
+.qa:hover{background:#ffffff14}.qa svg:first-child{width:30px;height:30px;color:var(--acc)}.qa span{flex:1}
+.empty.slim{padding:30px 0}
 /* margin chart */
-.chart{overflow-x:auto}
-.cols{display:flex;min-width:max-content;height:clamp(250px,32vw,350px);background:repeating-linear-gradient(90deg,#ffffff12 0 27px,transparent 27px 54px)}
-.cols button{flex:1 0 27px;max-width:72px;border:0;background:none;color:#fff;padding:0;display:grid;grid-template-rows:minmax(0,1fr) 26px;font:500 15px/1 var(--big)}
-.cols i{position:relative;display:block;background:linear-gradient(#fff9,#fff9) 0 50%/100% 1px no-repeat}
-.cols i::before{content:"";position:absolute;inset-inline:15%;height:var(--h)}
-.cols .W i::before{bottom:50%;background:var(--acc)}
-.cols .L i::before{top:50%;background:#fff6}
+.chart{display:grid;grid-template-columns:34px minmax(0,1fr);margin-top:12px}
+.ax{position:relative;height:304px;font-size:14px}.ax span{position:absolute;inset-inline-end:9px;translate:0 -50%}
+.sx{overflow-x:auto}
+.cols{display:flex;min-width:max-content;height:334px;position:relative}
+.cols button{flex:1 0 25px;border:0;background:none;color:#fff;padding:0;display:grid;grid-template-rows:304px 30px;font:500 16px/1 var(--big)}
+.cols i{position:relative;display:block;background:linear-gradient(var(--cream),var(--cream)) 0 50%/100% 2px no-repeat,linear-gradient(color-mix(in srgb,var(--team) 62%,#0c0406),color-mix(in srgb,var(--team) 62%,#0c0406)) 50% 0/56% 100% no-repeat}
+.cols button:hover i{background-color:#ffffff12}
+.cols i::before{content:"";position:absolute;inset-inline:22%;height:var(--h)}
+.cols .W i::before{bottom:50%;background:#3fa757;border-radius:3px 3px 0 0}
+.cols .L i::before{top:50%;background:#d2303a;border-radius:0 0 3px 3px}
 .cols .T i::before{top:calc(50% - 3px);height:6px;background:#fff}
 .cols em{position:absolute;inset-inline:0;font-style:normal;text-align:center}
 .cols .W em{bottom:calc(50% + var(--h) + 4px)}.cols .L em{top:calc(50% + var(--h) + 4px)}.cols .T em{top:calc(50% + 8px)}
-.cols span{align-self:center;opacity:.95}.cols .N span{opacity:.65}
-.cap{font-size:14px;margin-top:6px}
-main section{padding-block:clamp(24px,3.4vw,44px)}
-main section+section{border-top:1px solid var(--line)}
+.cols span{align-self:center}.cols .N span{opacity:.8}
+.cap{font-size:15px;margin-top:10px;font-style:italic;text-align:center;color:var(--soft)}
+main>section,main>.team>section{padding-block:clamp(24px,3.4vw,44px)}
+main>section+section{border-top:1px solid var(--line)}
 .head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
 .head>:first-child{margin-inline-end:auto}
 .kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
@@ -131,14 +169,15 @@ details{border-top:1px solid var(--line);margin-top:18px}summary{padding:12px 0;
 .big2 b{font:800 78px/.85 var(--big);display:block}.big2 span{font:700 24px/1 var(--big)}
 #toast{position:fixed;inset:auto 16px 20px;margin-inline:auto;max-width:480px;background:var(--ink);color:var(--bg);border-radius:4px;padding:6px 16px;display:flex;gap:14px;align-items:center;min-height:52px;z-index:9;border:0;width:auto}
 #toast[hidden]{display:none}#toast span{flex:1}
-@media(max-width:760px){.hero,.two{grid-template-columns:minmax(0,1fr)}.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.f,.pick{grid-template-columns:repeat(2,minmax(0,1fr))}.wk{flex-basis:78px}.top b{width:100%}.hero .rec{margin:12px 0 14px}}
+@media(max-width:1080px){.hmt{grid-template-columns:minmax(0,1fr)}.hmc{grid-template-columns:repeat(2,minmax(0,1fr))}.hmc .card:last-child{grid-column:1/-1}}
+@media(max-width:760px){.two,.hmc{grid-template-columns:minmax(0,1fr)}.hm{padding-top:8px}.top select{max-width:none;flex:1 0 100%}.top .btn{flex:1 0 auto;justify-content:center;padding-inline:10px;white-space:nowrap}.franchise{padding:16px 0;justify-content:start}.franchise .art{width:min(400px,88%);inset-inline-end:-40px;bottom:auto;top:56px;opacity:.6}.card{padding:16px}.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.f,.pick{grid-template-columns:repeat(2,minmax(0,1fr))}.wk{flex-basis:78px}.top b{width:100%}}
 @media(max-width:600px){table{font-size:15px}th,td{padding-inline:8px}.scroll .name{position:sticky;inset-inline-start:0;width:36vw;max-width:36vw;white-space:normal;background:var(--bg)}.rows .hide{display:none}}
 </style></head><body>
 <header class="team">
- <div class="top pad"><b>My Madden tracker</b>
+ <div class="top pad"><b><svg viewBox="0 0 38 28" aria-hidden="true"><path d="M7 0h9l2 13L26 0h12l-8 28h-9l4-14-8 14h-6L9 14 5 28H-4z" transform="translate(3.5) scale(.9 1)" fill="#f1dfcc"/></svg>My Madden Tracker</b>
   <select id="season" aria-label="Season" hidden></select>
-  <button class="btn go" id="update" data-act="import" hidden>Update from Madden</button>
-  <button class="btn" id="newseason" data-act="season-new" hidden>New season</button></div>
+  <button class="btn go" id="update" data-act="import" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M3 16v5h18v-5"/></svg>Update from Madden</button>
+  <button class="btn" id="newseason" data-act="season-new" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>New season</button></div>
  <nav class="pad" id="nav" aria-label="Sections" hidden></nav>
 </header>
 <div class="note" id="note" hidden></div>
@@ -283,6 +322,20 @@ function table(g,rows,who='p',first='Player'){const c=colsOf(g),k=sort[g]||G[g].
  return`<div class="scroll"><table><thead><tr><th class="name">${first}</th>${c.map(([key,l])=>`<th ${key===k?'aria-sort="descending"':''}><button id="s-${g}-${key}" data-act="sort" data-g="${g}" data-v="${key}">${l}</button></th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td class="name">${r.name!==undefined?e(r.name):`<button class="link" data-act="player" data-id="${e(r.p)}">${e(pname(r.p))}</button>`}${r.sub?`<br><small>${e(r.sub)}</small>`:''}</td>${c.map(([key,,fn])=>`<td>${cellv(fn(r.v),key)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
 const TROPHY=`<svg viewBox="0 0 92 132" aria-hidden="true"><path d="M34 118 42 62h8l8 56z" fill="#cfd5d8"/><path d="M50 62h-4v56h12z" fill="#949da2"/><path d="M22 118h48v14H22z" fill="#eef1f2"/><path d="M50 118h20v14H50z" fill="#b5bdc1"/><g transform="rotate(-38 46 34)"><path d="M6 34C18 8 74 8 86 34 74 60 18 60 6 34z" fill="#eef1f2"/><path d="M6 34c12 26 68 26 80 0-16 12-60 14-80 0z" fill="#a9b2b7"/><path d="M32 27h28M38 23v8M46 23v8M54 23v8" stroke="#6d777c" stroke-width="2.5" fill="none"/></g></svg>`;
 const MEDAL=`<svg viewBox="0 0 92 132" aria-hidden="true"><path d="M22 0h20l12 52H36z" fill="#fff"/><path d="M70 0H50L38 52h18z" fill="#c9cfd2"/><circle cx="46" cy="84" r="36" fill="var(--acc)"/><path d="M46 48a36 36 0 0 1 0 72 44 44 0 0 0 0-72z" fill="#0003"/><circle cx="46" cy="84" r="27" fill="none" stroke="#0005" stroke-width="2"/><path d="m46 64 6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z" fill="#0008"/></svg>`;
+const ln='fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"',IC={
+ bars:'<path fill="currentColor" d="M2 9h4v11H2zM8 12h3v8H8zM13 7h3v13h-3zM18 3h4v17h-4zM1 21h22v2H1z"/>',
+ cup:'<path fill="currentColor" d="M6 2h12v2h5v3c0 3-2 5-5.600 5.300A6.500 6.500 0 0 1 13.500 15v3H17v4H7v-4h3.500v-3a6.500 6.500 0 0 1-3.900-2.700C3 12 1 10 1 7V4h5zM3.200 6v1c0 1.600.8 2.700 2.600 3.100L6 6zm17.600 0H18l.2 4.100c1.800-.4 2.600-1.500 2.600-3.100z"/>',
+ run:'<circle cx="16" cy="4" r="2.600" fill="currentColor"/><path d="M6 9l4-2.500 4 1.500-3 6 4 2.500-1 5.500M11 14l-3 4H3M14 8l2 3.500h4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+ helm:'<path fill="currentColor" d="M11 2a9.500 9.500 0 0 0-8 15l1 3h6l1-4 3-1-1-4h8C20.500 6 16.500 2 11 2zM8 13a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3z"/><path d="M14 14.500h8.500l-1.500 6h-4L14.500 15M15.500 17.500h6" fill="none" stroke="currentColor" stroke-width="1.500"/>',
+ bolt:'<path fill="currentColor" d="M14 1 3 14h7l-2 9L21 9h-8z"/>',
+ cal:'<path '+ln+' d="M3 5h18v16H3zM3 10h18M8 2v4M16 2v4"/><path fill="currentColor" d="M7 12.500h2.500V15H7zM11 12.500h2.500V15H11zM15 12.500h2.500V15H15zM7 16.500h2.500V19H7zM11 16.500h2.500V19H11z"/>',
+ pad:'<path '+ln+' d="M3 4h18v16H3zM7 9l3 3M10 9l-3 3M14 15h3M7 16h3M14 9h3v3"/>',
+ go:'<path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="m8 3 9 9-9 9"/>'};
+// Seven leaf pairs up one side of a circle that is open at the top, then mirrored.
+const leaf=[...Array(7)].map((_,i)=>{const t=(100+i*22)*Math.PI/180;return[9.6,6.7].map((R,o)=>`<ellipse cx="${(12+R*Math.cos(t)).toFixed(1)}" cy="${(11.5+R*Math.sin(t)).toFixed(1)}" rx="2" ry=".95" transform="rotate(${100+i*22+(o?58:122)} ${(12+R*Math.cos(t)).toFixed(1)} ${(11.5+R*Math.sin(t)).toFixed(1)})"/>`).join('')}).join('');
+IC.wreath='<g fill="currentColor">'+leaf+'<g transform="matrix(-1 0 0 1 24 0)">'+leaf+'</g></g>';
+const ic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+const HELMET={WAS:'helmet-was.webp'};
 const isCup=a=>/champion/i.test(a.name||'');
 const awWho=a=>a.player?pname(a.player):a.who==='coach'?'You, head coach':'Team award';
 /* whole league: one document per week, teams named by code */
@@ -339,20 +392,24 @@ const canReal=s=>s.id===seasons()[0]?.id&&!s.real;
 async function useReal(){const s=season(),me=mine(s),have=games(s.id);
  for(const ty of['pre','reg'])for(let i=0;i<R26[ty].length;i++){const m=realWeek(ty,i+1).find(x=>x.h===me||x.a===me);if(!m||have.some(g=>g.type===ty&&n(g.week)===i+1))continue;await put('games',uid(),{season:s.id,type:ty,week:i+1,opp:m.h===me?m.a:m.h,site:m.nt?'neutral':m.h===me?'home':'away'})}
  await put('seasons',s.id,{...s,real:2026});render();toast('Filled in the real 2026 schedule for every team.')}
-function chart(s){const all=games(s.id).filter(g=>g.type!=='pre'||preOnly(s));if(!all.length)return`<div class="empty"><h2>Your schedule goes here</h2><p>Add all 18 weeks at once, then come back after each game to put in the score.</p>${btn('bulk','Fill in schedule','go')}</div>`;
- const mx=Math.max(14,...all.filter(fin).map(g=>Math.abs(g.us-g.them)));
- return`<div class="chart"><div class="cols">${all.map(g=>{const d=g.us-g.them;return`<button class="${res(g)}" data-act="game" data-id="${e(g.id)}" aria-label="${e(when(g))} ${vs(g)} ${fin(g)?scoreT(g):'not played'}" style="--h:${fin(g)?Math.abs(d)/mx*39:0}%"><i>${fin(g)?`<em>${d>0?'+':''}${d}</em>`:''}</i><span>${e(tm(g.opp).a)}</span></button>`}).join('')}</div></div><p class="cap">Winning and losing margin in each game. Pick a game to open it.</p>`}
+function chart(s){const all=games(s.id).filter(g=>g.type!=='pre'||preOnly(s));if(!all.length)return`<div class="empty slim"><h2>Your schedule goes here</h2><p>Add all 18 weeks at once, then come back after each game to put in the score.</p>${btn('bulk','Fill in schedule','go')}</div>`;
+ const big=Math.max(12,...all.filter(fin).map(g=>Math.abs(g.us-g.them)))*1.08,step=[4,5,7,10,14,20].find(x=>x*4>=big)||Math.ceil(big/4),mx=step*4;
+ return`<div class="chart"><div class="ax" aria-hidden="true">${[4,3,2,1,0,-1,-2,-3,-4].map(i=>`<span style="top:${(50-i*11.75).toFixed(2)}%">${i*step}</span>`).join('')}</div><div class="sx"><div class="cols">${all.map(g=>{const d=g.us-g.them;return`<button class="${res(g)}" data-act="game" data-id="${e(g.id)}" aria-label="${e(when(g))} ${vs(g)} ${fin(g)?scoreT(g):'not played'}" title="${e(when(g))} ${vs(g)}" style="--h:${fin(g)?Math.abs(d)/mx*47:0}%"><i>${fin(g)?`<em>${d>0?'+':''}${d}</em>`:''}</i><span>${e(tm(g.opp).a)}</span></button>`}).join('')}</div></div></div><p class="cap">Winning and losing margin in each game. Pick a game to open it.</p>`}
 /* views */
 const V={
-home(s){const P=preOnly(s),gs=played(s.id,P?'pre':'reg'),all=P?gs:played(s.id,'all'),next=games(s.id).find(g=>!fin(g)&&g.type!=='pre'),last=all.at(-1),r=rec(gs);
+home(s){const P=preOnly(s),gs=played(s.id,P?'pre':'reg'),all=P?gs:played(s.id,'all'),next=games(s.id).find(g=>!fin(g)&&g.type!=='pre'),last=all.at(-1),r=rec(gs),post=played(s.id,'post');
  let st=0,k=last&&res(last);for(const g of[...all].reverse()){if(res(g)!==k)break;st++}
- const tg=gs.filter(g=>has(g.ts?.us?.to)&&has(g.ts?.them?.to)),tov=sum(tg,g=>g.ts.them.to-g.ts.us.to),post=played(s.id,'post');
- const lead=['pass','rush','rec','def'].map(g=>{const t=lines(s.id,P?'pre':'reg',g).sort((a,b)=>n(b.v[G[g].key])-n(a.v[G[g].key]))[0];return t&&[g,t]}).filter(Boolean);
- const aw=S.awards.filter(a=>a.season===s.id).sort((a,b)=>isCup(b)-isCup(a)||n(b.at)-n(a.at)).slice(0,4);
- return`<div class="team"><div class="hero pad"><div><h1>${e(teamName(s))}</h1><span class="rec ${r.length>4?'long':''}">${r}</span>${P?'<p>Preseason record</p>':''}${post.length?`<p>${rec(post)} in the playoffs. ${finish(s)}.</p>`:''}<p>${next?`Next: ${e(when(next))} ${vs(next)}`:gs.length?'No games left on the schedule':'No games played yet'}</p>${next?btn('edit-game','Add the score','go',`data-id="${e(next.id)}"`):btn('new-game','Add a game','go')}</div><div>${chart(s)}</div></div></div>
- ${gs.length?`<section class="pad">${P?'<div class="head"><h2>Preseason so far</h2></div>':''}<div class="kpi"><div><b>${avg(sum(gs,g=>g.us),gs.length)}</b><span>points per game</span></div><div><b>${avg(sum(gs,g=>g.them),gs.length)}</b><span>points allowed per game</span></div><div><b>${k||'–'}${st||''}</b><span>current streak</span></div><div><b>${tg.length?(tov>0?'+':'')+tov:'–'}</b><span>turnover margin</span></div></div></section>`:''}
- <section class="pad"><div class="two"><div><div class="head"><h2>Season leaders</h2></div>${lead.length?`<ul class="rows">${lead.map(([g,t])=>`<li><span class="grow"><button class="link" data-act="player" data-id="${e(t.p)}">${e(pname(t.p))}</button><br><small>${lineTxt(g,t.v)}</small></span><span class="num">${fmt(t.v[G[g].key])}</span><small style="width:78px">${{pass:'pass yds',rush:'rush yds',rec:'rec yds',def:'tackles'}[g]}</small></li>`).join('')}</ul>`:P?`<p>${NOPRE} Your leaders start with Week 1.</p>`:'<p>Add player lines to a box score, or type a player’s season totals, and your leaders show up here.</p>'}</div>
- <div><div class="head"><h2>Awards this season</h2>${btn('new-award','Add award')}</div>${aw.length?awRows(aw):'<p>Nothing on the shelf yet this season.</p>'}</div></div></section>`},
+ const lead=[['pass','bars'],['rush','run'],['rec','helm']].map(([g,i])=>[g,i,lines(s.id,P?'pre':'reg',g).sort((a,b)=>n(b.v.yds)-n(a.v.yds))[0]]);
+ const aw=S.awards.filter(a=>a.season===s.id).sort((a,b)=>isCup(b)-isCup(a)||n(b.at)-n(a.at)).slice(0,3),art=!s.custom&&HELMET[s.team];
+ const tag1=[P?'Preseason record':'',post.length?`${rec(post)} in the playoffs. ${finish(s)}`:'',st>2&&k!=='T'?`${k==='W'?'Won':'Lost'} ${st} straight`:''].filter(Boolean).join('. ');
+ const head=(i,t,to,l)=>`<header>${ic(i)}<h2>${t}</h2>${to?`<a href="#${to}" aria-label="${l}">${ic('go')}</a>`:''}</header>`,qa=(act,i,t,x='')=>`<button class="qa" data-act="${act}" ${x}>${ic(i)}<span>${t}</span>${ic('go')}</button>`;
+ const score=next?['edit-game',`data-id="${e(next.id)}"`]:['new-game',''];
+ return`<div class="hm pad"><div class="hmt"><section class="franchise">${art?`<img class="art" src="${art}" alt="" width="982" height="1046">`:`<span class="ghost" aria-hidden="true">${e(s.custom?s.custom[0]:tm(s.team).a)}</span>`}<small>Your franchise</small><h1>${s.custom?e(s.custom):`<span>${e(tm(s.team).c)}</span><span>${e(tm(s.team).n)}</span>`}</h1><span class="rec ${r.length>4?'long':''}">${r}</span>${tag1?`<p class="tagl">${e(tag1)}</p>`:''}
+ <p class="nx">${next?`<span class="bdg" style="background:${tm(next.opp).p};border-color:${tm(next.opp).s}">${e(tm(next.opp).a)}</span>Next: ${e(when(next))} ${vs(next)}`:gs.length?'No games left on the schedule':'No games played yet'}</p><button class="btn go" data-act="${score[0]}" ${score[1]}>${ic('pad')}${next?'Add the Score':'Add a Game'}</button></section>
+ <section class="card">${head('bars','Season progress').replace('</header>','<div class="lg"><span><i style="background:#3fa757"></i>Win</span><span><i style="background:#d2303a"></i>Loss</span></div></header>')}${chart(s)}</section></div>
+ <div class="hmc"><section class="card">${head('cup','Season leaders','players','All player stats')}<ul class="ldr">${lead.map(([g,i,t])=>`<li>${ic(i)}<span>${{pass:'Passing',rush:'Rushing',rec:'Receiving'}[g]} Yards${t?`<br><button class="link" data-act="player" data-id="${e(t.p)}">${e(pname(t.p))}</button>`:''}</span><b>${t?fmt(t.v.yds):'--'}</b></li>`).join('')}</ul></section>
+ <section class="card">${head('wreath','Awards this season','awards','All awards')}${aw.length?awRows(aw):`<div class="none">${ic('wreath')}<b>No awards yet</b><p>Awards will appear here as you add them throughout the season.</p></div>`}</section>
+ <section class="card">${head('bolt','Quick actions')}${qa(score[0],'cal','Add Game Score',score[1])}${qa('new-award','cup','Add Award')}</section></div></div>`},
 schedule(s){const gs=games(s.id),row=(g)=>`<li ${fin(g)?`data-act="game" data-id="${e(g.id)}"`:''}><span class="wk">${e(when(g))}</span>${chip(g.opp)}<span class="grow"><button class="link" data-act="game" data-id="${e(g.id)}">${vs(g)}</button>${g.date?` <small class="hide">${e(g.date)}</small>`:''}</span>${fin(g)?`<span class="score">${scoreT(g)}</span>${tag(g)}`:btn('edit-game','Add score','',`data-id="${e(g.id)}"`)}</li>`;
  const reg=Array.from({length:18},(_,i)=>{const m=gs.filter(g=>g.type==='reg'&&n(g.week)===i+1);return m.length?m.map(row).join(''):`<li><span class="wk">Week ${i+1}</span><span class="grow"><small>No game</small></span><button class="link" data-act="new-game" data-w="reg-${i+1}">Add</button></li>`});
  const h=(l)=>`<ul class="rows">${l.join('')}</ul>`,pre=gs.filter(g=>g.type==='pre'),post=gs.filter(g=>g.type==='post');
@@ -394,7 +451,7 @@ const awRows=l=>`<ul class="rows">${l.map(a=>`<li><span class="grow"><button cla
 const welcome=()=>`<div class="team"><section class="pad"><h1>Pick your team to start season one</h1><p style="margin-top:8px">Or skip the typing and load your online franchise from the Madden Companion App.</p><div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px">${btn('import','Update from Madden','go')}${btn('demo','See a sample season')}</div><div class="pick">${Object.values(T).map(t=>`<button data-act="season-new" data-t="${t.a}" style="--a:${t.p};--b:${t.s}"><small>${t.c}</small>${t.n}</button>`).join('')}</div></section></div>`;
 const tab=()=>{const h=location.hash.slice(1);return Object.hasOwn(V,h)?h:'home'};
 function paint(s){const t=s?tm(s.team):null,r=document.documentElement.style;r.setProperty('--team',t?t.p:'#1d2a24');r.setProperty('--acc',t?t.s:'#f3c74f')}
-function render(){if(!ready)return;const f=document.activeElement?.id,s=season(),t=tab();paint(s);
+function render(){if(!ready)return;const f=document.activeElement?.id,s=season(),t=tab();paint(s);document.documentElement.classList.toggle('home',!!s&&t==='home');
  const sel=$('season');sel.hidden=$('newseason').hidden=$('update').hidden=$('nav').hidden=!s;
  sel.innerHTML=seasons().reverse().map(x=>`<option value="${e(x.id)}" ${x.id===s?.id?'selected':''}>${e(x.name)}</option>`).join('');
  $('nav').innerHTML=TABS.map(([k,l])=>`<a id="tab-${k}" href="#${k}" ${k===t?'aria-current="page"':''}>${l}</a>`).join('');
