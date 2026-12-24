@@ -35,6 +35,9 @@ async function askEA(name) {
   }));
 }
 
+const leagueOf = path => path.split('/').slice(0, 2).join('/');
+const SAFE = /^[A-Z]{2,3}$/;
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -54,9 +57,73 @@ export class Store extends DurableObject {
       CREATE TABLE IF NOT EXISTS sessions (h TEXT PRIMARY KEY, expires INTEGER);
       CREATE TABLE IF NOT EXISTS inbox (path TEXT PRIMARY KEY, grp TEXT, body TEXT, at INTEGER, pending INTEGER);
       CREATE INDEX IF NOT EXISTS inbox_grp ON inbox (grp);
+      CREATE INDEX IF NOT EXISTS inbox_wait ON inbox (at, path) WHERE pending = 1;
       CREATE TABLE IF NOT EXISTS refused (path TEXT PRIMARY KEY, why TEXT, at INTEGER);
-      CREATE TABLE IF NOT EXISTS ratings (name TEXT PRIMARY KEY, body TEXT, at INTEGER);`);
+      CREATE TABLE IF NOT EXISTS ratings (name TEXT PRIMARY KEY, body TEXT, at INTEGER);
+      CREATE TABLE IF NOT EXISTS franchises (id TEXT PRIMARY KEY, league TEXT, info TEXT, at INTEGER);
+      CREATE TABLE IF NOT EXISTS vault (f TEXT, path TEXT, data TEXT, PRIMARY KEY (f, path)) WITHOUT ROWID;`);
     this.fails = [];
+    // The site shows one franchise at a time. Its saved data is in docs, and every other franchise's is in vault.
+    if (!this.conf('fr')) {
+      const id = token().slice(0, 16), l = this.sql.exec('SELECT path FROM inbox ORDER BY at LIMIT 1').toArray()[0];
+      this.sql.exec('INSERT INTO franchises VALUES (?, ?, NULL, ?)', id, l ? leagueOf(l.path) : null, Date.now());
+      this.conf('fr', id);
+    }
+  }
+  // Madden's own number for the league this franchise is. An export from any other league is kept apart.
+  league() { return this.sql.exec('SELECT league FROM franchises WHERE id = ?', this.conf('fr')).one().league || ''; }
+  // A short description, for the list of franchises.
+  about(docs) {
+    const seasons = [], count = { games: 0, w: 0, l: 0, t: 0 };
+    for (const { path, data } of docs) {
+      if (data === null) continue;
+      const d = JSON.parse(data);
+      if (path.startsWith('seasons/')) seasons.push(d);
+      else if (d.type === 'reg' && Number.isFinite(d.us) && Number.isFinite(d.them)) { count.games++; count[d.us > d.them ? 'w' : d.us < d.them ? 'l' : 't']++; }
+    }
+    seasons.sort((a, b) => (a.at || 0) - (b.at || 0));
+    const last = seasons.at(-1);
+    return last ? { team: last.team || '', custom: last.custom || '', seasons: seasons.length, from: seasons[0].yr || 2026, ...count } : null;
+  }
+  franchises() {
+    const now = this.conf('fr');
+    return this.sql.exec('SELECT * FROM franchises ORDER BY at').toArray().map(f => ({
+      id: f.id, at: f.at, active: f.id === now, linked: !!f.league,
+      ...(f.id === now ? this.about(this.sql.exec("SELECT path, data FROM docs WHERE path LIKE 'seasons/%' OR path LIKE 'games/%'")) : JSON.parse(f.info || 'null')),
+    }));
+  }
+  // Puts the franchise on screen away and brings out another one, all or nothing. docs starts empty for a new franchise.
+  change(to, docs) {
+    this.ctx.storage.transactionSync(() => {
+      const from = this.conf('fr'), info = this.about(this.sql.exec("SELECT path, data FROM docs WHERE path LIKE 'seasons/%' OR path LIKE 'games/%'"));
+      this.sql.exec('DELETE FROM vault WHERE f = ?', from);
+      this.sql.exec('INSERT INTO vault SELECT ?, path, data FROM docs WHERE data IS NOT NULL', from);
+      this.sql.exec('UPDATE franchises SET info = ? WHERE id = ?', JSON.stringify(info), from);
+      this.sql.exec('DELETE FROM docs');
+      if (docs) {
+        // An export that came in early, from a league no franchise has yet, belongs to the new one.
+        const early = this.strays().find(x => !x.known);
+        this.sql.exec('INSERT INTO franchises VALUES (?, ?, NULL, ?)', to, early?.league || null, Date.now());
+        for (const [path, data] of docs) this.put(path, JSON.stringify(data));
+      } else {
+        const v = Number(this.conf('ver') || 0);
+        this.sql.exec('INSERT INTO docs SELECT path, data, ? + ROW_NUMBER() OVER (ORDER BY path) FROM vault WHERE f = ?', v, to);
+        this.conf('ver', v + this.sql.exec('SELECT COUNT(*) AS n FROM docs').one().n);
+        this.sql.exec('DELETE FROM vault WHERE f = ?', to);
+      }
+      this.conf('fr', to);
+      this.conf('store', token().slice(0, 16));
+      this.conf('lease', ''); this.conf('leaseEnds', 0);
+    });
+  }
+  // Exports waiting from leagues other than the one on screen, newest first.
+  strays() {
+    const now = this.league(), own = new Map(this.sql.exec('SELECT league, id FROM franchises WHERE league IS NOT NULL').toArray().map(f => [f.league, f.id])), out = new Map();
+    for (const { path, at } of this.sql.exec('SELECT path, at FROM inbox WHERE pending = 1 ORDER BY at DESC')) {
+      const league = leagueOf(path);
+      if (league !== now && !out.has(league)) out.set(league, { league, at, known: own.get(league) || '' });
+    }
+    return [...out.values()];
   }
   conf(k, v) {
     if (v === undefined) return this.sql.exec('SELECT v FROM conf WHERE k = ?', k).toArray()[0]?.v;
@@ -111,8 +178,25 @@ export class Store extends DurableObject {
         const text = await req.text();
         if (text.length > MAX_DOC) return fail('That is too big to save.', 413);
         let b; try { b = JSON.parse(text); } catch { return fail('Bad request.', 400); }
+        // A page left open on one franchise must not save into another.
+        if (b?.store ? b.store !== this.storeId() : this.conf('switched')) return fail('This site has switched to another franchise. Reload the page.', 409);
         if (!DOC.test(b?.path || '') || (b.data !== null && (typeof b.data !== 'object' || Array.isArray(b.data)))) return fail('Bad request.', 400);
         return json({ ver: this.put(b.path, b.data === null ? null : JSON.stringify(b.data)) });
+      }
+      case 'GET /api/franchises': return json({ franchises: this.franchises() });
+      case 'POST /api/franchises': {
+        const b = await req.json().catch(() => ({}));
+        if (b.store !== this.storeId()) return fail('This site has switched to another franchise. Reload the page.', 409);
+        if (b.id) {
+          if (b.id === this.conf('fr') || !this.sql.exec('SELECT 1 FROM franchises WHERE id = ?', String(b.id)).toArray().length) return fail('That franchise is not here.', 404);
+          this.change(String(b.id));
+        } else {
+          const custom = String(b.custom || '').trim().slice(0, 40), at = Date.now();
+          if (!SAFE.test(b.team || '') || (b.team === 'OTH' && !custom) || !['real', 'draft'].includes(b.rosters)) return fail('Pick your team and rosters.', 400);
+          this.change(token().slice(0, 16), [['meta/franchise', { rosters: b.rosters }], ['seasons/' + at.toString(36) + token().slice(0, 5), { name: 'Season 1', team: b.team, custom, at }]]);
+        }
+        this.conf('switched', 1);
+        return json({ ok: true });
       }
       case 'POST /api/inbox/claim': return this.claim();
       case 'POST /api/inbox/done': {
@@ -132,7 +216,7 @@ export class Store extends DurableObject {
         return row ? new Response(row.body, { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }) : fail('Not found.', 404);
       }
       case 'POST /api/inbox/again':
-        this.sql.exec('UPDATE inbox SET pending = 1');
+        this.sql.exec('UPDATE inbox SET pending = 1 WHERE substr(path, 1, ?) = ?', ...this.within());
         this.conf('leaseEnds', 0);
         return json({ ok: true });
       case 'GET /api/ratings': return this.ratings(url.searchParams.get('name') || '');
@@ -189,23 +273,28 @@ export class Store extends DurableObject {
     const body = req.headers.get('content-encoding') === 'gzip' ? await new Response(req.body.pipeThrough(new DecompressionStream('gzip'))).text() : await req.text();
     if (body.length > MAX_EXPORT) return refuse('Too big.', 413);
     if (!/^\s*\{/.test(body)) return refuse('Not a Madden export.', 400);
-    const path = (m[1] + '/' + m[2]).toLowerCase(), grp = path.replace(/\/[^/]+$/, '');
+    const path = (m[1] + '/' + m[2]).toLowerCase(), grp = path.replace(/\/[^/]+$/, ''), from = leagueOf(path);
     const known = this.sql.exec('SELECT 1 FROM inbox WHERE path = ?', path).toArray().length;
-    if (!known && this.sql.exec('SELECT COUNT(*) AS n FROM inbox').one().n >= 600) return refuse('Full.', 507);
+    if (!known && this.sql.exec('SELECT COUNT(*) AS n FROM inbox WHERE substr(path, 1, ?) = ?', from.length + 1, from + '/').one().n >= 600) return refuse('Full.', 507);
+    // The first league to export is this franchise's, unless another franchise already has it.
+    if (!this.league() && !this.sql.exec('SELECT 1 FROM franchises WHERE league = ?', from).toArray().length) this.sql.exec('UPDATE franchises SET league = ? WHERE id = ?', from, this.conf('fr'));
+    if (!known && from !== this.league() && !this.sql.exec('SELECT 1 FROM franchises WHERE league = ?', from).toArray().length && this.strays().filter(x => !x.known && x.league !== from).length >= 5) return refuse('Too many leagues.', 507);
     this.sql.exec('INSERT OR REPLACE INTO inbox VALUES (?, ?, ?, ?, 1)', path, grp, body, Date.now());
     return json({ success: true });
   }
+  // Matches this franchise's own files in the inbox. A franchise with no league yet has none.
+  within() { const l = this.league() || '-'; return [l.length + 1, l + '/']; }
   inboxInfo() {
-    const r = this.sql.exec('SELECT SUM(pending) AS waiting, MAX(at) AS last FROM inbox').one();
-    return { waiting: r.waiting || 0, last: r.last || 0, quiet: Date.now() - (r.last || 0) > QUIET };
+    const r = this.sql.exec('SELECT SUM(pending) AS waiting, MAX(at) AS last FROM inbox WHERE substr(path, 1, ?) = ?', ...this.within()).one(), x = this.strays()[0];
+    return { other: x ? { known: x.known, at: x.at } : null, waiting: r.waiting || 0, last: r.last || 0, quiet: Date.now() - (r.last || 0) > QUIET };
   }
   // Hands the waiting files to one open page at a time, with the rest of the same week so nothing is read alone.
   claim() {
     const now = Date.now(), info = this.inboxInfo();
     if (!info.waiting || !info.quiet || Number(this.conf('leaseEnds') || 0) > now) return json({ items: [] });
-    const rows = this.sql.exec(`WITH g AS (SELECT grp FROM inbox WHERE pending = 1 GROUP BY grp ORDER BY MIN(at), grp LIMIT 8)
-      SELECT path, at, body FROM inbox WHERE (grp IN (SELECT grp FROM g) AND (pending = 1 OR at > ?))
-      OR (path LIKE '%/leagueteams' AND at > ?)`, now - DAY, now - DAY).toArray();
+    const rows = this.sql.exec(`WITH mine AS (SELECT * FROM inbox WHERE substr(path, 1, ?) = ?), g AS (SELECT grp FROM mine WHERE pending = 1 GROUP BY grp ORDER BY MIN(at), grp LIMIT 8)
+      SELECT path, at, body FROM mine WHERE (grp IN (SELECT grp FROM g) AND (pending = 1 OR at > ?))
+      OR (path LIKE '%/leagueteams' AND at > ?)`, ...this.within(), now - DAY, now - DAY).toArray();
     const claim = token();
     this.conf('lease', claim); this.conf('leaseEnds', now + 120_000);
     return new Response(`{"claim":"${claim}","items":[${rows.map(r => `{"path":${JSON.stringify(r.path)},"at":${r.at},"body":${JSON.stringify(r.body)}}`).join(',')}]}`,

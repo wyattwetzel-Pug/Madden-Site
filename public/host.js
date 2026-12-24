@@ -11,7 +11,7 @@
     return d;
   };
   const docs = new Map(), subs = [];
-  let ver = 0, info = { waiting: 0, last: 0 }, onExport = null, busy = false, saving = 0, held = {};
+  let ver = 0, info = { waiting: 0, last: 0 }, onExport = null, onInfo = null, opened = false, busy = false, saving = 0, held = {};
   const emit = cols => subs.forEach(([c, f]) => cols.has(c) && f({
     docs: [...docs].filter(([p]) => p.startsWith(c + '/')).map(([p, d]) => ({ id: p.slice(c.length + 1), data: () => d })),
     metadata: { fromCache: false },
@@ -46,9 +46,13 @@
     const seen = new Set();
     for (;;) {
       const since = ver, d = await api('docs?since=' + since);
-      if (store && (d.id !== store || d.ver < ver)) { [...docs.keys()].forEach(p => seen.add(p.split('/')[0])); await forget(); continue; }
+      if (store && (d.id !== store || d.ver < ver)) {
+        // Another tab or device switched franchises, so everything on screen is from the wrong one.
+        if (opened && d.id !== store) { await forget(); location.reload(); return new Promise(() => {}); }
+        [...docs.keys()].forEach(p => seen.add(p.split('/')[0])); await forget(); continue; }
       const moved = d.ver !== ver || !store;
-      store = d.id; ver = d.ver; info = d.inbox;
+      store = d.id; ver = d.ver;
+      const was = JSON.stringify(info.other); info = d.inbox; if (JSON.stringify(info.other) !== was) onInfo?.();
       d.docs.forEach(([p, x]) => { apply(p, x); seen.add(p.split('/')[0]); });
       if (moved) await kept('readwrite', o => {
         // Two open tabs share the copy. Only add to it when it already has everything this answer builds on, and never put older data over newer.
@@ -65,7 +69,7 @@
   }
   const write = async (path, data) => {
     saving++;
-    try { await api('doc', { path, data }); apply(path, data); emit(new Set([path.split('/')[0]])); } finally { saving--; }
+    try { await api('doc', { path, data, store }); apply(path, data); emit(new Set([path.split('/')[0]])); } finally { saving--; }
   };
   const db = {
     doc: path => ({ set: d => write(path, d), delete: () => write(path, null) }),
@@ -110,7 +114,7 @@
     for (;;) { try { s = await api('status'); break; } catch { await new Promise(r => setTimeout(r, 3000)); } }
     if (s.signedIn) await recall(); else { await forget(); await door(s.claimed); }
     for (;;) { try { await pull(); break; } catch { await new Promise(r => setTimeout(r, 3000)); } }
-    setInterval(tick, 10000); setTimeout(tick, 500);
+    opened = true; setInterval(tick, 10000); setTimeout(tick, 500);
     document.addEventListener('visibilitychange', tick);
     return db;
   })();
@@ -119,6 +123,10 @@
     onExport: f => { onExport = f; },
     address: () => api('address'), newAddress: () => api('address', {}),
     ratings: name => api('ratings?name=' + encodeURIComponent(name)),
+    franchises: () => api('franchises').then(d => d.franchises),
+    // Opens another franchise by its id, or starts a new one. The one on screen is saved first.
+    change: async b => { saving++; try { await api('franchises', { ...b, store }); await forget(); } finally { saving--; } },
+    onInfo: f => { onInfo = f; },
     again: () => api('inbox/again', {}),
     logout: async () => { await api('logout', {}); await forget(); location.reload(); },
     info: () => info,
