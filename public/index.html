@@ -466,7 +466,7 @@ TB|Tampa Bay|Buccaneers|NFC South|#A00B0B|#FFB184
 TEN|Tennessee|Titans|AFC South|#0C2340|#6FB1EC
 WAS|Washington|Commanders|NFC East|#5A1414|#FFB612`.split('\n').forEach(l=>{const[a,c,n,d,p,s]=l.split('|');T[a]={a,c,n,d,p,s}});
 const other={a:'OTH',c:'Other',n:'team',d:'',p:'#444',s:'#ccc'},tm=a=>Object.hasOwn(T,a)?T[a]:other;
-const TABS=[['home','Home'],['schedule','Schedule'],['stats','Stats'],['team-stats','Team stats'],['players','Team'],['league','League'],['awards','Awards'],['careers','Player Career Center'],['history','History']];
+const TABS=[['home','Home'],['players','Team'],['stats','Stats'],['league','League'],['team-stats','Team Stats'],['schedule','Schedule'],['awards','Awards'],['careers','Player Career Center'],['history','History']];
 const PO=['Wild Card','Divisional','Conference Championship','Super Bowl'];
 const G={
  pass:{n:'Passing',one:'passer',pos:'QB',key:'yds',f:[['cmp','Cmp'],['att','Att'],['yds','Yds'],['td','TD'],['int','INT']]},
