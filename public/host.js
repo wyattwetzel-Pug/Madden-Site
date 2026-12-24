@@ -40,7 +40,7 @@
       while (info.waiting && info.quiet && onExport && !(held.last === info.last && Date.now() - held.at < 60000)) {
         const c = await api('inbox/claim', {});
         if (!c.items.length) break;
-        const ok = await onExport(c.items.map(i => i.body));
+        const ok = await onExport(c.items);
         if (!ok) held = { last: info.last, at: Date.now() };
         await api('inbox/done', { claim: c.claim, items: ok ? c.items.map(i => [i.path, i.at]) : [] });
         await pull();
@@ -78,6 +78,7 @@
   window.maddenHost = {
     onExport: f => { onExport = f; },
     address: () => api('address'), newAddress: () => api('address', {}),
+    again: () => api('inbox/again', {}),
     logout: async () => { await api('logout', {}); location.reload(); },
     info: () => info,
   };
