@@ -17,11 +17,51 @@
     metadata: { fromCache: false },
   }));
   const apply = (path, data) => { data === null ? docs.delete(path) : docs.set(path, data); };
+  // This browser keeps a copy of the saved data, so opening the site only fetches what changed. Signing out deletes it.
+  const box = new Promise(done => {
+    try {
+      const r = indexedDB.open('madden', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('docs');
+      r.onsuccess = () => done(r.result); r.onerror = r.onblocked = () => done(null);
+    } catch { done(null); }
+  });
+  const kept = async (mode, f) => {
+    const b = await box;
+    if (!b) return null;
+    return new Promise(done => {
+      try { const t = b.transaction('docs', mode), out = f(t.objectStore('docs')); t.oncomplete = () => done(out); t.onerror = t.onabort = () => done(null); } catch { done(null); }
+    });
+  };
+  let store = '';
+  async function recall() {
+    const got = await kept('readonly', o => [o.getAllKeys(), o.getAll()]);
+    if (!got) return;
+    const keys = got[0].result, vals = got[1].result, at = keys.indexOf(' state');
+    if (at < 0) return;
+    ({ ver, store } = vals[at]);
+    keys.forEach((k, i) => { if (i !== at) docs.set(k, vals[i]); });
+  }
+  const forget = () => { docs.clear(); ver = 0; store = ''; return kept('readwrite', o => { o.clear(); }); };
   async function pull() {
-    const d = await api('docs?since=' + ver);
-    ver = d.ver; info = d.inbox;
-    d.docs.forEach(([p, x]) => apply(p, x));
-    emit(new Set(d.docs.map(([p]) => p.split('/')[0])));
+    const seen = new Set();
+    for (;;) {
+      const since = ver, d = await api('docs?since=' + since);
+      if (store && (d.id !== store || d.ver < ver)) { [...docs.keys()].forEach(p => seen.add(p.split('/')[0])); await forget(); continue; }
+      const moved = d.ver !== ver || !store;
+      store = d.id; ver = d.ver; info = d.inbox;
+      d.docs.forEach(([p, x]) => { apply(p, x); seen.add(p.split('/')[0]); });
+      if (moved) await kept('readwrite', o => {
+        // Two open tabs share the copy. Only add to it when it already has everything this answer builds on, and never put older data over newer.
+        const now = { ver, store }, was = o.get(' state');
+        was.onsuccess = () => {
+          const w = was.result, same = w && w.store === now.store;
+          if (same ? w.ver < since || w.ver > now.ver : since) return;
+          d.docs.forEach(([p, x]) => (x === null ? o.delete(p) : o.put(x, p))); o.put(now, ' state');
+        };
+      });
+      if (!d.more) break;
+    }
+    if (seen.size) emit(seen);
   }
   const write = async (path, data) => {
     saving++;
@@ -68,7 +108,7 @@
     if (document.readyState === 'loading') await new Promise(r => addEventListener('DOMContentLoaded', r));
     let s;
     for (;;) { try { s = await api('status'); break; } catch { await new Promise(r => setTimeout(r, 3000)); } }
-    if (!s.signedIn) await door(s.claimed);
+    if (s.signedIn) await recall(); else { await forget(); await door(s.claimed); }
     for (;;) { try { await pull(); break; } catch { await new Promise(r => setTimeout(r, 3000)); } }
     setInterval(tick, 10000); setTimeout(tick, 500);
     document.addEventListener('visibilitychange', tick);
@@ -80,7 +120,7 @@
     address: () => api('address'), newAddress: () => api('address', {}),
     ratings: name => api('ratings?name=' + encodeURIComponent(name)),
     again: () => api('inbox/again', {}),
-    logout: async () => { await api('logout', {}); location.reload(); },
+    logout: async () => { await api('logout', {}); await forget(); location.reload(); },
     info: () => info,
   };
 }

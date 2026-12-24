@@ -13,8 +13,8 @@ const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers } });
 const fail = (error, status) => json({ error }, status);
 
-const DOC = /^(seasons|games|players|awards|totals|meta|league|rosters)\/[\w.~:@+-]{1,180}$/;
-const MAX_DOC = 1_000_000, MAX_EXPORT = 6_000_000, QUIET = 12_000, DAY = 86_400_000, YEAR = 365 * DAY;
+const DOC = /^(seasons|games|players|awards|totals|meta|league|rosters|career)\/[\w.~:@+-]{1,180}$/;
+const PAGE = 4_000_000, MAX_DOC = 1_000_000, MAX_EXPORT = 6_000_000, QUIET = 12_000, DAY = 86_400_000, YEAR = 365 * DAY;
 // What the Companion App sends after the private part of the address.
 const EXPORT = /^\/([\w-]{1,30}\/\d{1,20})\/(leagueteams|standings|freeagents\/roster|team\/\d{1,20}\/roster|week\/(?:pre|reg)\/\d{1,2}\/(?:schedules|team\w*|passing|rushing|receiving|defense|kicking|punting))\/?$/i;
 
@@ -68,6 +68,11 @@ export class Store extends DurableObject {
     this.sql.exec('INSERT OR REPLACE INTO docs VALUES (?, ?, ?)', path, data, ver);
     return ver;
   }
+  // Names this set of saved data, so a browser never adds changes to a copy of a different one.
+  storeId() {
+    if (!this.conf('store')) this.conf('store', token().slice(0, 16));
+    return this.conf('store');
+  }
   async signedIn(req) {
     const t = /(?:^|;\s*)s=([0-9a-f]{64})/.exec(req.headers.get('cookie') || '')?.[1];
     if (!t) return null;
@@ -91,9 +96,15 @@ export class Store extends DurableObject {
     switch (route) {
       case 'GET /api/docs': {
         const since = Number(url.searchParams.get('since')) || 0;
-        const rows = this.sql.exec('SELECT path, data FROM docs WHERE ver > ?' + (since ? '' : ' AND data IS NOT NULL'), since).toArray();
+        // A long franchise is tens of megabytes, so it goes out a few at a time. The page asks again from the last one it got.
+        const rows = []; let size = 0, more = false, last = 0;
+        for (const r of this.sql.exec('SELECT path, data, ver FROM docs WHERE ver > ? ORDER BY ver', since)) {
+          if (size > PAGE) { more = true; break; }
+          if (since || r.data !== null) rows.push(r);
+          size += 200 + (r.data?.length || 0); last = r.ver;
+        }
         // The bodies are already JSON, so join them instead of parsing and writing them again.
-        return new Response(`{"ver":${Number(this.conf('ver') || 0)},"docs":[${rows.map(r => `[${JSON.stringify(r.path)},${r.data ?? 'null'}]`).join(',')}],"inbox":${JSON.stringify(this.inboxInfo())}}`,
+        return new Response(`{"ver":${more ? last : Number(this.conf('ver') || 0)},"more":${more},"id":"${this.storeId()}","docs":[${rows.map(r => `[${JSON.stringify(r.path)},${r.data ?? 'null'}]`).join(',')}],"inbox":${JSON.stringify(this.inboxInfo())}}`,
           { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
       }
       case 'POST /api/doc': {
