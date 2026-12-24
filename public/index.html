@@ -4,7 +4,7 @@
 <title>My Madden tracker</title>
 <meta name="claude:search" content="A Madden franchise tracker with tabs for home, schedule, games, team stats, players, the whole league, awards and history. The player loads Madden Companion App export files or types in scores, box scores, rosters and trophies, and season totals, leaders and records add themselves up. It has a big scoreboard look in the colors of the chosen NFL team. Also known as a franchise log, season tracker or stat book.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='16' rx='15' ry='9' fill='%235a1414' transform='rotate(-35 16 16)'/%3E%3Cpath d='M11 20l10-8' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Saira:ital,wdth,wght@1,75,700..800&family=Saira+Extra+Condensed:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&family=Saira:ital,wdth,wght@1,75,700..800&family=Saira+Extra+Condensed:wght@500;700;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#121314);--ink:light-dark(#131516,#f1f1ef);--soft:light-dark(#5b6063,#a9adaf);--line:light-dark(#d9dbdc,#33373a);--field:light-dark(#f1f2f2,#1d2022);--team:#1d2a24;--acc:#f3c74f;--accink:#111;
 --big:"Saira Extra Condensed","Arial Narrow",Impact,sans-serif;--it:italic 700 1em/1.05 Saira,"Arial Narrow",sans-serif}
@@ -78,6 +78,45 @@ header.team{position:relative;z-index:1;background:linear-gradient(color-mix(in 
 .qa{display:flex;align-items:center;gap:20px;width:100%;min-height:58px;margin-top:16px;padding:8px 18px 8px 22px;border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);border-radius:10px;background:#ffffff08;font-size:18px;font-weight:600;text-align:start}
 .qa:hover{background:#ffffff14}.qa svg:first-child{width:30px;height:30px;color:var(--acc)}.qa span{flex:1}
 .empty.slim{padding:30px 0}
+/* team stats. The whole page takes its color from these few lines. */
+:root.stats{color-scheme:light;--g:#1b4630;--g2:#4c5f36;--soft2:#6b7146;--tile:#f3ecdd;--panel:#ebede1;--other:#d3d2d1;--bg:#fbf5ee;--ink:#101813;--soft:#5d6257;--line:#e4ddcf;--field:#f5efe4;--cardbg:#fefbf7;--edge:#e6dcc9;--logo:var(--g);--acc:var(--g);--accink:#fff;--sc:"Barlow Semi Condensed",Barlow,sans-serif}
+.stats header.team{background:var(--bg);color:var(--ink)}
+.stats .top b{font:700 32px/1 var(--sc);gap:12px}.stats .top b svg{border:0}
+.stats .top .btn,.stats .top select{border:1.5px solid var(--edge);background:var(--cardbg);color:var(--ink);border-radius:10px;font-weight:600}.stats .top option{background:#fff;color:var(--ink)}
+.stats .top .btn.go{background:var(--g);border-color:var(--g);color:#fff}.stats .top #newseason{border-color:var(--edge)}.stats .top #newseason svg{color:inherit}
+.stats nav{border-top-color:var(--line);border-bottom:1px solid var(--line);padding-block:7px;gap:6px}
+.stats nav a{color:var(--ink);border:0;border-radius:9px;padding:8px 16px}.stats nav a[aria-current]{background:var(--g);color:#fff}
+.stats nav a:first-child{margin-inline-start:-16px}
+.stats .note{background:var(--tile);color:var(--ink)}
+.stats .btn{border-radius:9px}.stats .btn.go{background:var(--g);border-color:var(--g);color:#fff}
+.stats dialog{border-radius:14px}
+.st{font-family:var(--sc);position:relative;isolation:isolate;padding-bottom:52px;overflow-x:clip}
+.st h1,.st h2{font-family:var(--sc);font-weight:700}
+.st .mt{position:absolute;z-index:-1;top:0;inset-inline-end:0;height:190px;width:min(1207px,100%);object-fit:cover;object-position:100% 50%}
+.sth{display:flex;align-items:center;gap:24px;min-height:178px;padding-block:18px 14px}
+.sth>div:first-child{flex:1}.sth small{letter-spacing:.2em;text-transform:uppercase;font-weight:600;font-size:18px;color:var(--soft2)}
+.sth h1{font-size:clamp(46px,5vw,68px);line-height:1}.sth h1::after{content:"";display:block;width:78px;height:8px;border-radius:4px;background:var(--g);margin-top:16px}
+.st .seg{border:0;background:var(--cardbg);border-radius:13px;padding:5px;box-shadow:0 2px 10px #0003;overflow:visible}
+.st .seg button{border-radius:9px;min-height:42px;min-width:clamp(80px,8vw,119px);font-size:18px}.st .seg [aria-pressed=true]{background:var(--g);color:#fff}
+.sc{background:var(--cardbg);border:1.5px solid var(--edge);border-radius:18px;padding:22px 30px;box-shadow:0 1px 3px #6b5b3a14}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.tiles .sc{display:flex;align-items:center;gap:22px;padding:20px 24px}
+.tiles i{flex:none;display:grid;place-items:center;width:76px;height:76px;border-radius:12px;background:var(--tile);color:var(--soft2)}.tiles i svg{width:46px;height:46px}
+.tiles span{font-weight:600;font-size:18px;display:block;line-height:1.2}.tiles b{font-size:52px;line-height:1.05;font-weight:700;white-space:nowrap}
+.stg{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);gap:24px;margin-top:26px;align-items:start}.stg>div{display:grid;gap:26px}
+.sc>header{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding-bottom:14px;border-bottom:1.5px solid var(--line)}.sc>header h2{flex:1;font-size:30px;white-space:nowrap}
+.key{font-weight:600;font-size:16px;display:flex;align-items:center;gap:8px}.key i{width:24px;height:23px;border-radius:5px}
+.vs{display:grid;grid-template-columns:54px minmax(0,158px) minmax(0,1fr);align-items:center;min-height:52px;border-bottom:1.5px solid var(--line);font-size:19px;font-weight:600}
+.vs svg,.si svg,.bw svg{color:var(--g2)}.vs svg{width:30px;height:30px;margin-inline-start:10px}
+.vs div{display:flex;height:30px;border-radius:6px;overflow:hidden;background:var(--other)}.vs div b{flex:0 0 auto;min-width:76px;background:var(--g);color:#fff;padding-inline:20px 6px;border-radius:6px;font-weight:600;line-height:30px}.vs div span{flex:1;min-width:64px;text-align:end;padding-inline-end:10px;line-height:30px}
+.sit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 72px;margin-top:4px;position:relative}.sit::before{content:"";position:absolute;inset:14px auto 0 50%;border-inline-start:1.5px solid var(--line)}
+.si{display:flex;align-items:center;gap:20px;min-height:53px;border-bottom:1.5px solid var(--line);font-size:19px;font-weight:500}.si svg{width:32px;height:32px;flex:none}.si span{flex:1}.si b{font-size:25px;font-weight:600;white-space:nowrap}.si em{font:italic 700 20px/1 var(--sc);width:32px;color:var(--g2)}
+.bw{background:var(--panel);border-radius:18px;padding:26px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.bw button,.bw div{border:0;background:none;padding:4px 20px;text-align:center;font-family:var(--sc)}.bw>:nth-child(2){border-inline-start:1.5px solid #b9bda5}
+.bw header{display:flex;gap:16px;align-items:center;justify-content:center;text-align:start}.bw svg{width:48px;height:48px;flex:none}
+.bw strong{display:block;font-size:27px;line-height:1.1}.bw small{color:var(--ink);font-size:18px;font-weight:500}.bw b{display:block;font-size:58px;line-height:1.15;margin-top:8px;white-space:nowrap}
+.bw button:hover strong{text-decoration:underline;text-underline-offset:4px}
+.st .gbg{margin-top:26px}.st .gbg table{font-size:18px;font-weight:500}.st .gbg th{font-size:16px}.st .gbg tr:last-child td{border-bottom:0}
 /* margin chart */
 .chart{display:grid;grid-template-columns:34px minmax(0,1fr);margin-top:12px}
 .ax{position:relative;height:304px;font-size:14px}.ax span{position:absolute;inset-inline-end:9px;translate:0 -50%}
@@ -170,11 +209,13 @@ details{border-top:1px solid var(--line);margin-top:18px}summary{padding:12px 0;
 #toast{position:fixed;inset:auto 16px 20px;margin-inline:auto;max-width:480px;background:var(--ink);color:var(--bg);border-radius:4px;padding:6px 16px;display:flex;gap:14px;align-items:center;min-height:52px;z-index:9;border:0;width:auto}
 #toast[hidden]{display:none}#toast span{flex:1}
 @media(max-width:1080px){.hmt{grid-template-columns:minmax(0,1fr)}.hmc{grid-template-columns:repeat(2,minmax(0,1fr))}.hmc .card:last-child{grid-column:1/-1}}
+@media(max-width:1180px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.stg{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.sth{flex-wrap:wrap;gap:14px;padding-block:20px 18px}.sth>div:first-child{flex:1 0 100%}.st .mt{object-position:36% 50%;height:150px;opacity:.75}.st .seg{width:100%}.st .seg button{flex:1;min-width:0;padding-inline:4px;font-size:16px}.tiles{gap:10px}.tiles .sc{flex-direction:column;align-items:flex-start;gap:10px;padding:14px}.tiles i{width:48px;height:48px}.tiles i svg{width:30px;height:30px}.tiles b{font-size:40px}.tiles span{font-size:16px}.sc{padding:16px}.sc>header h2{font-size:25px;flex:1 0 100%}.st .gbg .name{background:var(--cardbg)}.vs{grid-template-columns:40px minmax(0,1fr);padding-block:8px}.vs svg{margin-inline-start:2px;width:26px;height:26px}.vs div{grid-column:1/-1;margin-top:6px}.sit{grid-template-columns:minmax(0,1fr)}.sit::before{display:none}.bw{padding:18px 0}.bw button,.bw div{padding-inline:8px}.bw svg{width:28px;height:28px}.bw header{gap:8px}.bw strong{font-size:20px}.bw small{font-size:15px}.bw b{font-size:36px}}
 @media(max-width:760px){.two,.hmc{grid-template-columns:minmax(0,1fr)}.hm{padding-top:8px}.top select{max-width:none;flex:1 0 100%}.top .btn{flex:1 0 auto;justify-content:center;padding-inline:10px;white-space:nowrap}.franchise{padding:16px 0;justify-content:start}.franchise .art{width:min(400px,88%);inset-inline-end:-40px;bottom:auto;top:56px;opacity:.6}.card{padding:16px}.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.f,.pick{grid-template-columns:repeat(2,minmax(0,1fr))}.wk{flex-basis:78px}.top b{width:100%}}
 @media(max-width:600px){table{font-size:15px}th,td{padding-inline:8px}.scroll .name{position:sticky;inset-inline-start:0;width:36vw;max-width:36vw;white-space:normal;background:var(--bg)}.rows .hide{display:none}}
 </style></head><body>
 <header class="team">
- <div class="top pad"><b><svg viewBox="0 0 38 28" aria-hidden="true"><path d="M7 0h9l2 13L26 0h12l-8 28h-9l4-14-8 14h-6L9 14 5 28H-4z" transform="translate(3.5) scale(.9 1)" fill="#f1dfcc"/></svg>My Madden Tracker</b>
+ <div class="top pad"><b><svg viewBox="0 0 38 28" aria-hidden="true"><path d="M7 0h9l2 13L26 0h12l-8 28h-9l4-14-8 14h-6L9 14 5 28H-4z" transform="translate(3.5) scale(.9 1)" fill="var(--logo,#f1dfcc)"/></svg>My Madden Tracker</b>
   <select id="season" aria-label="Season" hidden></select>
   <button class="btn go" id="update" data-act="import" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M3 16v5h18v-5"/></svg>Update from Madden</button>
   <button class="btn" id="newseason" data-act="season-new" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>New season</button></div>
@@ -335,6 +376,22 @@ const ln='fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="rou
 const leaf=[...Array(7)].map((_,i)=>{const t=(100+i*22)*Math.PI/180;return[9.6,6.7].map((R,o)=>`<ellipse cx="${(12+R*Math.cos(t)).toFixed(1)}" cy="${(11.5+R*Math.sin(t)).toFixed(1)}" rx="2" ry=".95" transform="rotate(${100+i*22+(o?58:122)} ${(12+R*Math.cos(t)).toFixed(1)} ${(11.5+R*Math.sin(t)).toFixed(1)})"/>`).join('')}).join('');
 IC.wreath='<g fill="currentColor">'+leaf+'<g transform="matrix(-1 0 0 1 24 0)">'+leaf+'</g></g>';
 const ic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+// Line icons for the team stats page.
+Object.assign(IC,Object.fromEntries(Object.entries({
+ cup2:'M7 3h10v7a5 5 0 0 1-10 0zM7 5H3v2a4 4 0 0 0 4.500 4M17 5h4v2a4 4 0 0 1-4.500 4M12 15v3M8 21v-1a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1z',
+ ball:'M20.500 3.500c1 6-.5 10.500-3.500 13.500s-7.500 4.500-13.500 3.500c-1-6 .5-10.500 3.500-13.500s7.500-4.500 13.500-3.500zM9 15l6-6M10 12l2 2M12 10l2 2M14.500 3.200l6.300 6.300M3.200 14.500l6.300 6.300',
+ layers:'M12 2.500 2.500 7.500 12 12.500l9.500-5zM2.500 12l9.500 5 9.500-5M2.500 16.500l9.500 5 9.500-5',
+ turn:'M20 9A8.500 8.500 0 0 0 5 6.500L3 9M3 4v5h5M4 15a8.500 8.500 0 0 0 15 2.500l2-2.500M21 20v-5h-5',
+ aim:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM12 11.900v.2',
+ pctg:'M19 5 5 19M7 4.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM17 14.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z',
+ shield:'M12 2.500 4 5.500V12c0 4.500 3.500 7.500 8 9.500 4.500-2 8-5 8-9.500V5.500z',
+ flag:'M5 22V3h14l-3 5 3 5H5',
+ clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
+ house:'M3 11.500 12 3l9 8.500M5.500 10v10.500H10V15h4v5.500h4.500V10',
+ car:'M4 11l2-6h12l2 6M3 11h18v7H3zM5 18v2.500M19 18v2.500M6.500 14.500h1.500M16 14.500h1.500',
+ people:'M12 6a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM7 19c0-3 2-5 5-5s5 2 5 5zM4.500 8.500a1.800 1.800 0 1 0 .1 0M19.500 8.500a1.800 1.800 0 1 0 .1 0M4.500 18H2c0-2.500 1-4 3-4.200M19.500 18H22c0-2.500-1-4-3-4.200',
+ dart:'M19.500 8A8.500 8.500 0 1 1 15 4M15.500 10.500a4 4 0 1 1-2.500-2.300M11.500 12.500 18 6M18 6V3M18 6h3',
+ cross:'M5 5l14 14M19 5 5 19'}).map(([k,d])=>[k,`<path ${ln} d="${d}"/>`])));
 const HELMET={WAS:'helmet-was.webp'};
 const isCup=a=>/champion/i.test(a.name||'');
 const awWho=a=>a.player?pname(a.player):a.who==='coach'?'You, head coach':'Team award';
@@ -418,17 +475,25 @@ schedule(s){const gs=games(s.id),row=(g)=>`<li ${fin(g)?`data-act="game" data-id
 games(s){const all=games(s.id).filter(fin).reverse(),l=all.filter(g=>gf==='all'||res(g)===gf);
  return`<section class="pad"><div class="head"><h1>Games</h1>${seg('gf',gf,[['all','All'],['W','Wins'],['L','Losses']])}${btn('new-game','Add a game','go')}</div>${l.length?`<ul class="rows">${l.map(g=>{const best=(g.lines||[]).filter(x=>x.g!=='kick'&&x.g!=='punt').sort((a,b)=>star(b)-star(a))[0];return`<li data-act="game" data-id="${e(g.id)}">${tag(g)}<span class="score" style="flex:0 0 86px">${scoreT(g)}</span>${chip(g.opp)}<span class="grow"><button class="link" data-act="game" data-id="${e(g.id)}">${vs(g)}</button><br><small>${e(when(g))}${best?`. ${e(pname(best.p))}: ${lineTxt(best.g,best.v)}`:''}</small></span></li>`}).join('')}</ul>`:empty(all.length?'No games match':'No finished games yet','A game moves here once it has a score. Open one to see its box score.')}</section>`},
 'team-stats'(s){const gs=played(s.id,sc(s)),ts=(side,k)=>gs.map(g=>g.ts?.[side]?.[k]).filter(has);
- const mean=(side,k)=>{const a=ts(side,k);return a.length?a.reduce((x,y)=>x+n(y),0)/a.length:null};
- const rows=[['Points',avg0(gs,'us'),avg0(gs,'them')]];
+ const mean=(side,k)=>{const a=ts(side,k);return a.length?a.reduce((x,y)=>x+n(y),0)/a.length:null},one=x=>x.toFixed(1),dash=r=>r.replace(/–/g,' – ');
  const tot=side=>{const a=gs.filter(g=>has(g.ts?.[side]?.pass)&&has(g.ts?.[side]?.rush));return a.length?sum(a,g=>n(g.ts[side].pass)+n(g.ts[side].rush))/a.length:null};
- rows.push(['Total yards',tot('us'),tot('them')]);
- for(const[k,l]of TS){if(k==='tm')continue;if(k==='ta'){const p=x=>{const a=gs.filter(g=>n(g.ts?.[x]?.ta));return a.length?sum(a,g=>g.ts[x].tm)/sum(a,g=>g.ts[x].ta)*100:null};rows.push(['3rd down conversion %',p('us'),p('them')])}
-  else if(k==='top'){const p=x=>{const a=ts(x,k).map(secs).filter(v=>v!==null);return a.length?a.reduce((q,w)=>q+w,0)/a.length:null};rows.push([l,p('us'),p('them'),clock])}else rows.push([l,mean('us',k),mean('them',k)])}
- const show=rows.filter(r=>r[1]!==null||r[2]!==null),split=[['At home',g=>g.site!=='away'],['On the road',g=>g.site==='away'],['In the division',g=>g.opp!==s.team&&tm(g.opp).d&&tm(g.opp).d===tm(s.team).d],['One-score games',g=>Math.abs(g.us-g.them)<=8],['Scoring 30 or more',g=>n(g.us)>=30],['Overtime',g=>g.ot]];
+ const third=side=>{const a=gs.filter(g=>n(g.ts?.[side]?.ta));return a.length?sum(a,g=>g.ts[side].tm)/sum(a,g=>g.ts[side].ta)*100:null};
+ const held=side=>{const a=ts(side,'top').map(secs).filter(v=>v!==null);return a.length?a.reduce((q,w)=>q+w,0)/a.length:null};
+ const both=(i,l,k)=>[i,l,mean('us',k),mean('them',k)];
+ const show=[['bars','Points',avg0(gs,'us'),avg0(gs,'them')],['layers','Total Yards',tot('us'),tot('them')],both('ball','Passing Yards','pass'),both('run','Rushing Yards','rush'),both('aim','First Downs','fd'),['pctg','3rd Down Conv.',third('us'),third('them'),x=>one(x)+'%'],both('shield','Sacks','sck'),both('flag','Penalty Yards','pen'),['clock','Possession',held('us'),held('them'),clock]].filter(r=>r[2]!==null||r[3]!==null);
+ const split=[['house','Home',g=>g.site!=='away'],['car','Road',g=>g.site==='away'],['people','Division',g=>g.opp!==s.team&&tm(g.opp).d&&tm(g.opp).d===tm(s.team).d],['dart','One-Score',g=>Math.abs(g.us-g.them)<=8],['','Scoring 30+',g=>n(g.us)>=30],['clock','Overtime',g=>g.ot]];
  const w=gs.filter(g=>res(g)==='W').sort((a,b)=>(b.us-b.them)-(a.us-a.them))[0],l=gs.filter(g=>res(g)==='L').sort((a,b)=>(a.us-a.them)-(b.us-b.them))[0];
- return`<section class="pad"><div class="head"><h1>Team stats</h1>${scopeSeg(s)}</div>${!gs.length?empty('No finished games here','Add a score and your team averages fill in on their own.'):`<div class="two"><div><div class="head"><h3>${e(tm(s.team).n)} per game</h3><h3>Opponents</h3></div>${show.map(([t,a,b,f=x=>x.toFixed(1)])=>`<div class="cmp"><b>${a===null?'–':f(a)}</b><div>${t}<s><i style="flex:${n(a)||.01}"></i><i style="flex:${n(b)||.01}"></i></s></div><b>${b===null?'–':f(b)}</b></div>`).join('')}</div>
- <div><div class="head"><h3>Record by situation</h3></div><ul class="rows">${split.map(([t,f])=>`<li><span class="grow">${t}</span><span class="num">${rec(gs.filter(f))}</span></li>`).join('')}${w?`<li><span class="grow">Biggest win<br><button class="link" data-act="game" data-id="${e(w.id)}">${e(when(w))} ${vs(w)}</button></span><span class="num">${scoreT(w)}</span></li>`:''}${l?`<li><span class="grow">Worst loss<br><button class="link" data-act="game" data-id="${e(l.id)}">${e(when(l))} ${vs(l)}</button></span><span class="num">${scoreT(l)}</span></li>`:''}</ul></div></div>`}</section>
- ${gs.length?`<section class="pad"><div class="head"><h2>Game by game</h2></div><div class="scroll"><table><thead><tr><th class="name" style="height:44px">Game</th><th>Score</th><th>Pass</th><th>Rush</th><th>Opp pass</th><th>Opp rush</th><th>Giveaways</th><th>Takeaways</th></tr></thead><tbody>${gs.map(g=>`<tr><td class="name"><button class="link" data-act="game" data-id="${e(g.id)}">${vs(g)}</button></td><td>${res(g)} ${scoreT(g)}</td>${[['us','pass'],['us','rush'],['them','pass'],['them','rush'],['us','to'],['them','to']].map(([a,k])=>`<td>${has(g.ts?.[a]?.[k])?fmt(g.ts[a][k]):'–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`:''}`},
+ const val1=x=>x===null?'–':one(x),me=s.custom||tm(s.team).n;
+ const tile=(i,t,v)=>`<div class="sc"><i>${ic(i)}</i><div><span>${t}</span><b>${v}</b></div></div>`;
+ const bar=([i,t,a,b,f=one])=>{const x=n(a),y=n(b),p=x+y?x/(x+y)*100:50;return`<div class="vs">${ic(i)}${t}<div><b style="width:${p.toFixed(1)}%">${a===null?'–':f(a)}</b><span>${b===null?'–':f(b)}</span></div></div>`};
+ const best=(i,t,g,no)=>g?`<button data-act="game" data-id="${e(g.id)}"><header>${ic(i)}<span><strong>${t}</strong><small>${e(when(g))} ${vs(g)}</small></span></header><b>${dash(scoreT(g))}</b></button>`:`<div><header>${ic(i)}<span><strong>${t}</strong><small>${no}</small></span></header><b>–</b></div>`;
+ const sit=([i,t,f])=>`<div class="si">${i?ic(i):'<em aria-hidden="true">30+</em>'}<span>${t}</span><b>${dash(rec(gs.filter(f)))}</b></div>`;
+ return`<div class="st pad"><img class="mt" src="mountains.webp" alt=""><div class="sth"><div><small>Franchise</small><h1>Team Stats</h1></div>${scopeSeg(s)}</div>
+ ${!gs.length?`<div class="sc">${empty('No finished games here','Add a score and your team averages fill in on their own.')}</div>`:`<div class="tiles">${tile('cup2','Record',dash(rec(gs)))}${tile('ball','Points Per Game',val1(avg0(gs,'us')))}${tile('layers','Total Yards Per Game',val1(tot('us')))}${tile('turn','Turnovers Per Game',val1(mean('us','to')))}</div>
+ <div class="stg"><section class="sc"><header><h2>Team Comparison (Per Game)</h2><span class="key"><i style="background:var(--g)"></i>${e(me)}</span><span class="key"><i style="background:var(--other)"></i>Opponents</span></header>${show.map(bar).join('')}</section>
+ <div><section class="sc"><header><h2>Record by Situation</h2></header><div class="sit"><div>${split.slice(0,3).map(sit).join('')}</div><div>${split.slice(3).map(sit).join('')}</div></div></section>
+ <section class="bw">${best('cup2','Biggest Win',w,'No wins yet')}${best('cross','Worst Loss',l,'No losses yet')}</section></div></div>
+ <section class="sc gbg"><header><h2>Game by Game</h2></header><div class="scroll"><table><thead><tr><th class="name" style="height:44px">Game</th><th>Score</th><th>Pass</th><th>Rush</th><th>Opp pass</th><th>Opp rush</th><th>Giveaways</th><th>Takeaways</th></tr></thead><tbody>${gs.map(g=>`<tr><td class="name"><button class="link" data-act="game" data-id="${e(g.id)}">${vs(g)}</button></td><td>${res(g)} ${scoreT(g)}</td>${[['us','pass'],['us','rush'],['them','pass'],['them','rush'],['us','to'],['them','to']].map(([a,k])=>`<td>${has(g.ts?.[a]?.[k])?fmt(g.ts[a][k]):'–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`}</div>`},
 players(s){const b=Object.keys(G).map(g=>[g,lines(s.id,sc(s),g)]).filter(x=>x[1].length),ps=[...S.players].sort((a,b)=>posN(a.pos)-posN(b.pos)||n(b.ovr)-n(a.ovr));
  return`<section class="pad"><div class="head"><h1>Player stats</h1>${scopeSeg(s)}${btn('new-player','Add player','go')}</div>${b.length?b.map(([g,r])=>`<div class="block"><h2>${G[g].n}</h2>${table(g,r)}</div>`).join(''):empty('No player stats here yet',sc(s)==='pre'?NOPRE+' Your players fill in from Week 1.':'Add player lines to a game’s box score, or open a player and type their season totals straight from Madden.')}</section>
  <section class="pad"><div class="head"><h2>Roster</h2></div>${ps.length?`<div class="scroll"><table><thead><tr><th class="name" style="height:44px">Player</th><th>Pos</th><th>No.</th><th>OVR</th><th>Development</th></tr></thead><tbody>${ps.map(p=>`<tr><td class="name"><button class="link" data-act="player" data-id="${e(p.id)}">${e(p.name)}</button></td><td>${e(p.pos)||'–'}</td><td>${e(p.num)||'–'}</td><td>${e(p.ovr)||'–'}</td><td>${e(p.dev)||'–'}</td></tr>`).join('')}</tbody></table></div>`:'<p>Players you add, or name in a box score, are listed here.</p>'}</section>`},
@@ -451,7 +516,7 @@ const awRows=l=>`<ul class="rows">${l.map(a=>`<li><span class="grow"><button cla
 const welcome=()=>`<div class="team"><section class="pad"><h1>Pick your team to start season one</h1><p style="margin-top:8px">Or skip the typing and load your online franchise from the Madden Companion App.</p><div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px">${btn('import','Update from Madden','go')}${btn('demo','See a sample season')}</div><div class="pick">${Object.values(T).map(t=>`<button data-act="season-new" data-t="${t.a}" style="--a:${t.p};--b:${t.s}"><small>${t.c}</small>${t.n}</button>`).join('')}</div></section></div>`;
 const tab=()=>{const h=location.hash.slice(1);return Object.hasOwn(V,h)?h:'home'};
 function paint(s){const t=s?tm(s.team):null,r=document.documentElement.style;r.setProperty('--team',t?t.p:'#1d2a24');r.setProperty('--acc',t?t.s:'#f3c74f')}
-function render(){if(!ready)return;const f=document.activeElement?.id,s=season(),t=tab();paint(s);document.documentElement.classList.toggle('home',!!s&&t==='home');
+function render(){if(!ready)return;const f=document.activeElement?.id,s=season(),t=tab();paint(s);document.documentElement.classList.toggle('home',!!s&&t==='home');document.documentElement.classList.toggle('stats',!!s&&t==='team-stats');
  const sel=$('season');sel.hidden=$('newseason').hidden=$('update').hidden=$('nav').hidden=!s;
  sel.innerHTML=seasons().reverse().map(x=>`<option value="${e(x.id)}" ${x.id===s?.id?'selected':''}>${e(x.name)}</option>`).join('');
  $('nav').innerHTML=TABS.map(([k,l])=>`<a id="tab-${k}" href="#${k}" ${k===t?'aria-current="page"':''}>${l}</a>`).join('');
