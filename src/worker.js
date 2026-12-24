@@ -36,7 +36,8 @@ export class Store extends DurableObject {
       CREATE TABLE IF NOT EXISTS conf (k TEXT PRIMARY KEY, v TEXT);
       CREATE TABLE IF NOT EXISTS sessions (h TEXT PRIMARY KEY, expires INTEGER);
       CREATE TABLE IF NOT EXISTS inbox (path TEXT PRIMARY KEY, grp TEXT, body TEXT, at INTEGER, pending INTEGER);
-      CREATE INDEX IF NOT EXISTS inbox_grp ON inbox (grp);`);
+      CREATE INDEX IF NOT EXISTS inbox_grp ON inbox (grp);
+      CREATE TABLE IF NOT EXISTS refused (path TEXT PRIMARY KEY, why TEXT, at INTEGER);`);
     this.fails = [];
   }
   conf(k, v) {
@@ -92,6 +93,19 @@ export class Store extends DurableObject {
         this.conf('leaseEnds', 0);
         return json({ ok: true });
       }
+      // What arrived and what was turned away, so a bad export can be looked into.
+      case 'GET /api/inbox': return json({
+        files: this.sql.exec('SELECT path, at, length(body) AS size, pending FROM inbox ORDER BY at DESC').toArray(),
+        refused: this.sql.exec('SELECT path, why, at FROM refused ORDER BY at DESC').toArray(),
+      });
+      case 'GET /api/inbox/file': {
+        const row = this.sql.exec('SELECT body FROM inbox WHERE path = ?', url.searchParams.get('path') || '').toArray()[0];
+        return row ? new Response(row.body, { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }) : fail('Not found.', 404);
+      }
+      case 'POST /api/inbox/again':
+        this.sql.exec('UPDATE inbox SET pending = 1');
+        this.conf('leaseEnds', 0);
+        return json({ ok: true });
       case 'GET /api/address': return json({ address: `${url.origin}/in/${this.conf('key')}` });
       case 'POST /api/address': this.conf('key', token()); return json({ address: `${url.origin}/in/${this.conf('key')}` });
       case 'POST /api/logout': this.sql.exec('DELETE FROM sessions WHERE h = ?', me); return json({ ok: true }, 200, { 'set-cookie': 's=; Path=/; Max-Age=0' });
@@ -121,14 +135,19 @@ export class Store extends DurableObject {
     const i = rest.indexOf('/'), key = i < 0 ? rest : rest.slice(0, i), m = EXPORT.exec(i < 0 ? '' : rest.slice(i).replace(/\/{2,}/g, '/'));
     if (!this.conf('key') || !same(key, this.conf('key'))) return fail('Not found.', 404);
     if (req.method !== 'POST') return new Response('This address is working. Paste it into the Export screen of the Madden Companion App.');
-    if (!m) return fail('Not a Madden export.', 404);
-    if (Number(req.headers.get('content-length')) > MAX_EXPORT) return fail('Too big.', 413);
+    const refuse = (why, status) => {
+      this.sql.exec('INSERT OR REPLACE INTO refused VALUES (?, ?, ?)', rest.slice(key.length).slice(0, 200), why, Date.now());
+      this.sql.exec('DELETE FROM refused WHERE path NOT IN (SELECT path FROM refused ORDER BY at DESC LIMIT 100)');
+      return fail(why, status);
+    };
+    if (!m) return refuse('Not a Madden export.', 404);
+    if (Number(req.headers.get('content-length')) > MAX_EXPORT) return refuse('Too big.', 413);
     const body = req.headers.get('content-encoding') === 'gzip' ? await new Response(req.body.pipeThrough(new DecompressionStream('gzip'))).text() : await req.text();
-    if (body.length > MAX_EXPORT) return fail('Too big.', 413);
-    if (!/^\s*\{/.test(body)) return fail('Not a Madden export.', 400);
+    if (body.length > MAX_EXPORT) return refuse('Too big.', 413);
+    if (!/^\s*\{/.test(body)) return refuse('Not a Madden export.', 400);
     const path = (m[1] + '/' + m[2]).toLowerCase(), grp = path.replace(/\/[^/]+$/, '');
     const known = this.sql.exec('SELECT 1 FROM inbox WHERE path = ?', path).toArray().length;
-    if (!known && this.sql.exec('SELECT COUNT(*) AS n FROM inbox').one().n >= 600) return fail('Full.', 507);
+    if (!known && this.sql.exec('SELECT COUNT(*) AS n FROM inbox').one().n >= 600) return refuse('Full.', 507);
     this.sql.exec('INSERT OR REPLACE INTO inbox VALUES (?, ?, ?, ?, 1)', path, grp, body, Date.now());
     return json({ success: true });
   }
@@ -140,7 +159,7 @@ export class Store extends DurableObject {
   claim() {
     const now = Date.now(), info = this.inboxInfo();
     if (!info.waiting || !info.quiet || Number(this.conf('leaseEnds') || 0) > now) return json({ items: [] });
-    const rows = this.sql.exec(`WITH g AS (SELECT grp FROM inbox WHERE pending = 1 GROUP BY grp ORDER BY MIN(at) LIMIT 8)
+    const rows = this.sql.exec(`WITH g AS (SELECT grp FROM inbox WHERE pending = 1 GROUP BY grp ORDER BY MIN(at), grp LIMIT 8)
       SELECT path, at, body FROM inbox WHERE (grp IN (SELECT grp FROM g) AND (pending = 1 OR at > ?))
       OR (path LIKE '%/leagueteams' AND at > ?)`, now - DAY, now - DAY).toArray();
     const claim = token();
